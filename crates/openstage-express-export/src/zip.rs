@@ -437,6 +437,20 @@ mod tests {
     use super::reader::unzip;
     use super::*;
 
+    /// The security review (K5): the archive writes its entry count in 16 bits, so more than 65,535 entries are refused and not
+    /// written with a wrong count.
+    #[test]
+    fn more_than_65535_entries_are_refused() {
+        let entries: Vec<ZipEntry> = (0..=0xFFFF).map(|n| ZipEntry::stored(format!("f{n}.txt"), vec![b'x'])).collect();
+        assert_eq!(entries.len(), 65_536);
+        let error = build(&entries).unwrap_err();
+        assert!(matches!(error, ZipError::TooBig(_)), "{error:?}");
+        assert!(error.to_string().contains("more than 65,535 files"), "{error}");
+        // A few entries are fine, and the count in the archive is the real one.
+        let few = build(&entries[..3]).unwrap();
+        assert_eq!(unzip(&few).names.len(), 3);
+    }
+
     #[test]
     fn files_go_in_and_come_out_in_order_with_their_bytes() {
         let xml = "<?xml version=\"1.0\"?><a>".to_string() + &"hello ".repeat(500) + "</a>";

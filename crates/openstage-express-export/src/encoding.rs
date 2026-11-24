@@ -341,6 +341,17 @@ mod tests {
         assert_eq!(parse_markdown("**bold**"), vec![Block::Paragraph(vec![vec![Inline::Strong(vec![Inline::Text("bold".into())])]])]);
     }
 
+    /// The same worst case, just under the line: the formatted reading is still quick at the largest size it is ever given.
+    #[test]
+    fn a_description_just_under_the_cap_is_still_read_quickly() {
+        let text = "*a [b](c _d ".repeat(MAX_FORMATTED_CHARS / 12);
+        assert!(text.chars().count() <= MAX_FORMATTED_CHARS && text.chars().count() > MAX_FORMATTED_CHARS - 12);
+        let started = std::time::Instant::now();
+        let _ = parse_markdown(&text);
+        let _ = markdown_to_html(&text);
+        assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
+    }
+
     #[test]
     fn base64_matches_known_values() {
         assert_eq!(base64_encode(b""), "");

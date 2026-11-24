@@ -318,9 +318,38 @@ fn notes_slide_xml(lines: &[String], lang: &str) -> String {
 /// One slide, before it is written: what is on it and which layout it uses.
 struct SlideSpec {
     layout: u32,
+    /// The shapes before the picture (all of them, on a slide with no picture).
     shapes: String,
+    /// The slide's picture. Its XML needs the id of the relationship that names the image part, which is only known when the
+    /// slide's relationships are written, so it is built then (see `picture_shape`) and not filled in afterwards.
+    picture: Option<SlidePicture>,
+    /// The shapes after the picture.
+    after: String,
     notes: Vec<String>,
-    image: Option<(String, Vec<u8>)>,
+}
+
+/// What a slide's picture shape needs, but the relationship id.
+struct SlidePicture {
+    /// Where the image part goes in the package, such as `ppt/media/image1.png`.
+    path: String,
+    bytes: Vec<u8>,
+    shape_id: u32,
+    name: String,
+    /// The picture's description, already escaped for XML.
+    alt: String,
+    x: i64,
+    cx: i64,
+    cy: i64,
+}
+
+/// A slide's picture as a shape; `rel` is the id of the relationship that names its image part.
+fn picture_shape(picture: &SlidePicture, rel: &str) -> String {
+    let SlidePicture { shape_id, name, alt, x, cx, cy, .. } = picture;
+    format!(
+        "<p:pic><p:nvPicPr><p:cNvPr id=\"{shape_id}\" name=\"{name}\" descr=\"{alt}\"/><p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>\
+<p:blipFill><a:blip r:embed=\"{rel}\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>\
+<p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{PICTURE_Y}\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr></p:pic>"
+    )
 }
 
 fn slide_xml(shapes: &str) -> String {
@@ -371,7 +400,7 @@ pub fn pptx_parts(plan: &Plan, options: &PptxOptions) -> Vec<ZipEntry> {
             placeholder(2, "Title 1", "type=\"ctrTitle\"", std::slice::from_ref(&plan.title), &lang, false),
             placeholder(3, "Subtitle 2", "type=\"subTitle\" idx=\"1\"", &description, &lang, true)
         );
-        specs.push(SlideSpec { layout: 1, shapes, notes: vec![], image: None });
+        specs.push(SlideSpec { layout: 1, shapes, picture: None, after: String::new(), notes: vec![] });
     }
 
     let top_level: Vec<&PlannedStep> =
@@ -389,7 +418,7 @@ pub fn pptx_parts(plan: &Plan, options: &PptxOptions) -> Vec<ZipEntry> {
                 placeholder(3, "Content Placeholder 2", "idx=\"1\"", &rows, &lang, true),
                 furniture(&mut id, number)
             );
-            specs.push(SlideSpec { layout: 3, shapes, notes: vec![], image: None });
+            specs.push(SlideSpec { layout: 3, shapes, picture: None, after: String::new(), notes: vec![] });
         }
     }
 
@@ -399,9 +428,10 @@ pub fn pptx_parts(plan: &Plan, options: &PptxOptions) -> Vec<ZipEntry> {
         let title = step_title(step);
         let all_lines = markdown_to_plain_lines(&step.description);
         let mut id = 2;
-        let mut shapes = placeholder(id, "Title 1", "type=\"title\"", &[title], &lang, false);
+        let shapes = placeholder(id, "Title 1", "type=\"title\"", &[title], &lang, false);
         id += 1;
-        let mut image = None;
+        let mut slide_picture = None;
+        let mut after = String::new();
         match &step.picture {
             Some(picture) if step.kind != StepKind::Block => {
                 let lines = slide_lines(&step.description);
@@ -410,36 +440,39 @@ pub fn pptx_parts(plan: &Plan, options: &PptxOptions) -> Vec<ZipEntry> {
                 let (cx, cy) = fit_picture(picture.width, picture.height, CONTENT_W, area_h);
                 let x = MARGIN + (CONTENT_W - cx) / 2;
                 image_count += 1;
-                let alt = xml_escape(&step.alt);
-                shapes.push_str(&format!(
-                    "<p:pic><p:nvPicPr><p:cNvPr id=\"{id}\" name=\"Picture {image_count}\" descr=\"{alt}\"/><p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>\
-<p:blipFill><a:blip r:embed=\"@IMAGE@\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>\
-<p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{PICTURE_Y}\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr></p:pic>"
-                ));
+                let shape_id = id;
                 id += 1;
                 if has_text {
                     let frame = Frame { x: MARGIN, y: TEXT_Y, cx: CONTENT_W, cy: TEXT_H };
-                    shapes.push_str(&text_box(id, "Description", frame, &lines, &lang, 1800));
+                    after.push_str(&text_box(id, "Description", frame, &lines, &lang, 1800));
                     id += 1;
                 }
                 let embedded = picture.embedded();
-                image = Some((format!("ppt/media/image{image_count}.{}", embedded.extension), embedded.bytes.to_vec()));
+                slide_picture = Some(SlidePicture {
+                    path: format!("ppt/media/image{image_count}.{}", embedded.extension),
+                    bytes: embedded.bytes.to_vec(),
+                    shape_id,
+                    name: format!("Picture {image_count}"),
+                    alt: xml_escape(&step.alt),
+                    x,
+                    cx,
+                    cy,
+                });
             }
             _ => {
                 if !all_lines.is_empty() {
                     let frame = Frame { x: MARGIN, y: PICTURE_Y, cx: CONTENT_W, cy: PICTURE_H_ALONE };
-                    shapes.push_str(&text_box(id, "Description", frame, &all_lines, &lang, 2400));
+                    after.push_str(&text_box(id, "Description", frame, &all_lines, &lang, 2400));
                     id += 1;
                 }
             }
         }
-        shapes.push_str(&furniture(&mut id, number));
+        after.push_str(&furniture(&mut id, number));
         let notes = if options.speaker_notes { all_lines } else { vec![] };
-        specs.push(SlideSpec { layout: 2, shapes, notes, image });
+        specs.push(SlideSpec { layout: 2, shapes, picture: slide_picture, after, notes });
     }
 
-    // Write the parts. Relationship ids follow the order things are added, and the XML above leaves `@IMAGE@` where a slide
-    // names its picture.
+    // Write the parts. Relationship ids follow the order things are added, so each slide's picture is written (with its id) here.
     let mut overrides: Vec<(String, &str)> = vec![
         (
             "/ppt/presentation.xml".into(),
@@ -482,17 +515,21 @@ pub fn pptx_parts(plan: &Plan, options: &PptxOptions) -> Vec<ZipEntry> {
         ));
         let mut rels = Rels::default();
         rels.add("slideLayout", &format!("../slideLayouts/slideLayout{}.xml", spec.layout), false);
+        // The ids follow the order the relationships are added: the layout, then the logo, then the picture.
+        let logo_rel = options.logo.as_ref().map(|_| rels.add("image", "../media/logo.png", false));
+        let picture_rel = spec.picture.as_ref().map(|picture| {
+            rels.add("image", &format!("../media/{}", picture.path.trim_start_matches("ppt/media/")), false)
+        });
+        // The shapes, in the order of the slide: what comes before the picture, the picture, what comes after it, the logo. The
+        // picture is written with its own id, so no text of the slide is ever searched for a marker.
         let mut shapes = spec.shapes.clone();
-        if let Some(logo) = &options.logo {
-            let id = rels.add("image", "../media/logo.png", false);
-            shapes.push_str(&logo_shape(logo, &id));
+        if let (Some(picture), Some(rel)) = (&spec.picture, &picture_rel) {
+            shapes.push_str(&picture_shape(picture, rel));
+            slide_parts.push(ZipEntry::stored(picture.path.clone(), picture.bytes.clone()));
         }
-        if let Some((path, bytes)) = &spec.image {
-            let id = rels.add("image", &format!("../media/{}", path.trim_start_matches("ppt/media/")), false);
-            // Only the picture's own attribute: a title or a description that says @IMAGE@ is escaped text and is never touched
-            // (its quotation marks are written as &quot;, so it cannot look like the attribute).
-            shapes = shapes.replace("r:embed=\"@IMAGE@\"", &format!("r:embed=\"{id}\""));
-            slide_parts.push(ZipEntry::stored(path.clone(), bytes.clone()));
+        shapes.push_str(&spec.after);
+        if let (Some(logo), Some(rel)) = (&options.logo, &logo_rel) {
+            shapes.push_str(&logo_shape(logo, rel));
         }
         if !spec.notes.is_empty() {
             rels.add("notesSlide", &format!("../notesSlides/notesSlide{n}.xml"), false);
@@ -829,6 +866,38 @@ mod tests {
         for part in overrides {
             assert!(z.get(part.trim_start_matches('/')).is_some(), "content type for a part that is missing: {part}");
         }
+    }
+
+    /// The security review (K4): a slide's picture is written with its own relationship id, and no text of the slide is searched for a
+    /// marker. A title, a description or a picture description that says `@IMAGE@`, even as the whole attribute, comes out as written.
+    #[test]
+    fn text_that_looks_like_a_picture_marker_is_left_as_it_was() {
+        let marker = "r:embed=\"@IMAGE@\" and @IMAGE@";
+        let mut p = demo_plan();
+        for step in p.steps.iter_mut() {
+            step.title = format!("T {marker}");
+            step.description = format!("D {marker}");
+            step.alt = format!("A {marker}");
+        }
+        let z = unzip(&export_pptx(&p, &PptxOptions::default()).unwrap().files[0].bytes);
+        let escaped = "r:embed=&quot;@IMAGE@&quot; and @IMAGE@";
+        let mut pictures = 0;
+        for name in slide_names(&z) {
+            let xml = z.text(&name);
+            well_formed(&name, &xml);
+            let rels = z.text(&name.replace("ppt/slides/", "ppt/slides/_rels/").replace(".xml", ".xml.rels"));
+            let ids = attributes(&rels, "Relationship", "Id");
+            for used in attributes(&xml, "a:blip", "r:embed") {
+                assert!(ids.contains(&used), "{name}: {used} is not one of {ids:?}");
+                pictures += 1;
+            }
+            if name != "ppt/slides/slide1.xml" {
+                assert!(xml.contains(&format!("T {escaped}")), "{name}: the title was changed");
+            }
+        }
+        assert_eq!(pictures, 5, "every picture still has its own reference");
+        let first_picture_slide = z.text(&slide_names(&z)[2]);
+        assert!(first_picture_slide.contains(&format!("descr=\"A {escaped}\"")), "the picture description was changed");
     }
 
     #[test]
