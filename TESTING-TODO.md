@@ -430,7 +430,10 @@ Built and checked by the tests (1,008 passing, and the rule checks) and by the c
       build, and put the signed setup file in `dist\<label>`. It has only been run with the keyboard unattended, and it stopped, as it
       should, at the alpha.5 setup file that is already in `dist\0.1.0-alpha.5` (nothing was replaced). The signing itself is the
       same code as `MAKE EXPRESS INSTALLER.bat sign`, which made alpha.5. If the sign-in has run out, it should say so and stop before
-      the build.
+      the build. It now also stops unless everything is committed and the commit is tagged `v<label>`, and it asks you to type the
+      release label (any other answer, or Enter, builds and signs nothing). Those checks were tried on a copy that cannot sign, in these
+      cases: changes not committed, commit not tagged, no input, Enter, a wrong label, a label with a quote (all stopped) and the right
+      label (went on). The real file was not run. After a signing session, run `az logout`.
 
 ### The options of each format
 

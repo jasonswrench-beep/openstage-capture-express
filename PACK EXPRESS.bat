@@ -22,7 +22,7 @@ if exist "pack-log.txt" del "pack-log.txt"
 rem A release keeps this computer's folder names out of the program, and knows which release it is: see tools\release-flags.ps1.
 for /f "usebackq delims=" %%F in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\release-flags.ps1"`) do set "CARGO_ENCODED_RUSTFLAGS=%%F"
 set /p OPENSTAGE_RELEASE=<"%~dp0installer\release.txt"
-call "%~dp0cargo-run.bat" "pack-log.txt" build --release -p openstage-express-app
+call "%~dp0cargo-run.bat" "pack-log.txt" build --release --locked -p openstage-express-app
 if errorlevel 1 goto failed
 
 echo.

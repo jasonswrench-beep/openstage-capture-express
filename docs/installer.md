@@ -19,6 +19,23 @@ Double-click `MAKE EXPRESS INSTALLER.bat`. It builds the program, then runs `too
 It never replaces a setup file that is already there; move the old one away first, or make the new one in another folder (`tools/make-installer.ps1 -OutDir dist\0.1.0-alpha.5`):
 its name holds the version in `Cargo.toml`, not the release label. The full log is `installer-log.txt`.
 
+## Making a release
+
+A release is built from a commit that is tagged first, so its tag names the exact source the setup file was made from.
+
+1. Set the release label in `installer/release.txt` (for example `0.1.0-alpha.6`). Commit everything, the label included, so that
+   `git status --porcelain` shows nothing. Commit first, then build: the alpha 5 program was built about three minutes before the
+   commit that named its label.
+2. Tag that commit `v<release label>` (for example `git tag v0.1.0-alpha.6`).
+3. Only then build: double-click `MAKE SIGNED EXPRESS INSTALLER.bat` (see Signing, below). It refuses unless everything is committed and
+   the commit carries that tag. The two release builds (`MAKE EXPRESS INSTALLER.bat`, `PACK EXPRESS.bat`) use `cargo build --locked`,
+   so a build fails if `Cargo.lock` would change. Update the lock in a commit of its own first; the capture code from the core is
+   named by its tag in `Cargo.toml` and fixed by its exact commit in `Cargo.lock`, so a build cannot pick up a moved tag.
+4. If the build then needs a change, make a new commit and a new tag (a new release label). A tag that has been pushed or used for a
+   release never moves.
+5. The GitHub release carries only the signed setup file. Its SHA-256 goes in the release notes. The `.sha256.txt` that is made beside
+   the setup file in `dist`, and the portable zip, stay on this computer.
+
 ## Inno Setup
 
 The installer is made with **Inno Setup** (free; <https://jrsoftware.org/isinfo.php>), version 7.1.1 on this PC, installed in
@@ -58,7 +75,11 @@ to choose the folder, `/TASKS="desktopicon"` for the desktop shortcut, and `/LOG
 ## Signing
 
 Double-click `MAKE SIGNED EXPRESS INSTALLER.bat` to make the signed setup file. It first runs `python tools/sign_windows.py --ready`
-(so a missing sign-in is found in seconds, before the program is built), then runs `MAKE EXPRESS INSTALLER.bat sign` with the folder
+(so a missing sign-in is found in seconds, before the program is built) and checks the release: `git status --porcelain` must show
+nothing and `git describe --exact-match --tags HEAD` must print `v<release label>`, so the program is built from the tagged commit
+(see Making a release, above). It then shows the label and the commit and waits for the label to be typed; anything else, or no
+input at all, builds and signs nothing. Signing is the owner's step, started in person at the keyboard, and `az logout` afterwards
+ends the sign-in. Only then does it run `MAKE EXPRESS INSTALLER.bat sign` with the folder
 `dist\<release label>` (the label is in `installer/release.txt`, for example `dist\0.1.0-alpha.5`). The folder is named after the
 label because the setup file's own name holds only the version from `Cargo.toml` (0.1.0), and nothing in `dist` is ever replaced, so
 each release needs a folder of its own. Typing `MAKE EXPRESS INSTALLER.bat sign` (or `tools/make-installer.ps1 -Sign`) does the same
