@@ -16,7 +16,9 @@ openstage-author repository), with Express's extra rules added. It fails if:
   * a source file is missing its Apache-2.0 license header;
   * project prose or comments contain an em dash (OpenStage's writing rules avoid them);
   * a Windows batch file breaks the script rules (plain ASCII, CR LF, no brackets in echo lines inside
-    blocks, cargo found through rust-setup.bat and run through cargo-run.bat).
+    blocks, cargo found through rust-setup.bat and run through cargo-run.bat);
+  * a commit message on this branch has a Co-Authored-By line or a "Generated with" line (a warning, not a
+    failure, if the git history is not there, as in a downloaded zip).
 
 Run it from anywhere:   python -I tools/check_rules.py
 Write the third-party list:   python -I tools/check_rules.py --write-third-party
@@ -373,6 +375,37 @@ def write_third_party(packages):
     print(f"Wrote {ROOT / 'THIRD-PARTY.md'} ({len(rows)} crates)")
 
 
+# Lines the owner does not want in any commit message: a co-author trailer, or a line saying a tool generated the commit.
+ATTRIBUTION_LINE = re.compile(r"^[ \t]*co-authored-by:|generated with", re.IGNORECASE | re.MULTILINE)
+
+
+def check_commit_messages():
+    """No commit message on this branch has a Co-Authored-By line or a "Generated with" line (the owner's standing rule)."""
+    name = "commit messages (no Co-Authored-By or Generated with lines)"
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "log", "--format=%H%x1f%B%x1e"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        out = None
+    if out is None or out.returncode != 0:
+        record("WARN", name, "the git history is not here, so the messages were not checked")
+        return
+    bad = []
+    for entry in out.stdout.split("\x1e"):
+        if "\x1f" not in entry:
+            continue
+        sha, message = entry.strip("\n").split("\x1f", 1)
+        if ATTRIBUTION_LINE.search(message):
+            bad.append(sha[:7])
+    if bad:
+        more = f" (and {len(bad) - 8} more)" if len(bad) > 8 else ""
+        record("FAIL", name, "in " + ", ".join(bad[:8]) + more)
+    else:
+        record("PASS", name)
+
+
 def check_i18n():
     """Every text the window puts in tr(), trf(), k() or tt(format!()) has a German and a French translation, and a translation keeps
     every place (`{1}`, `{2}`...) the English has. Sentences the status line says are candidates and only counted (see tools/i18n_keys.py)."""
@@ -423,6 +456,7 @@ def main():
     check_style()
     check_batch_files()
     check_batch_rust()
+    check_commit_messages()
     check_i18n()
     if "--write-third-party" in sys.argv and packages:
         write_third_party(packages)
