@@ -101,6 +101,10 @@ Inno Setup's compiler run by hand with a sign tool, and builds made without `sig
 label is a reminder, not proof that a person is at the keyboard, since a program can type it; what really ends the ability to sign is
 `az logout`, so run it after each signing session.
 
+Sign only through the `.bat` files (`MAKE SIGNED EXPRESS INSTALLER.bat`, or `MAKE EXPRESS INSTALLER.bat sign` and `PACK EXPRESS.bat sign`).
+They build the program first, from the commit that was just checked. `tools/make-installer.ps1 -Sign` and `tools/pack.ps1 -Sign` run by
+hand check the commit but then sign whatever is in `target\release`, even a program built earlier from another commit.
+
 `PACK EXPRESS.bat sign` (or `tools/pack.ps1 -Sign`) signs the program in the portable zip the same way, after its icon is added, and
 the `START-HERE.txt` in the zip says so. Without `sign` the program in the zip is unsigned and `START-HERE.txt` says that.
 

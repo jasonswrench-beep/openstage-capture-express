@@ -35,7 +35,8 @@ if ($changes.Count -gt 0) {
 $tags = @(& $git.Source -C $Root tag --points-at HEAD)
 if ($LASTEXITCODE -ne 0) { throw 'git tag failed. Nothing was built or signed.' }
 $commit = (& $git.Source -C $Root rev-parse --short HEAD).Trim()
-if ($tags -notcontains $tag) {
+# -cnotcontains: git tags are case sensitive, and plain -notcontains is not (it would accept V0.1.0 for v0.1.0).
+if ($tags -cnotcontains $tag) {
     $have = if ($tags.Count -gt 0) { 'it is tagged ' + ($tags -join ', ') } else { 'it has no tag' }
     throw "Not signing: commit $commit is not tagged $tag ($have). Tag the commit you are on (git tag $tag), or check out the tagged commit, then try again."
 }
