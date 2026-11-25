@@ -434,6 +434,14 @@ Built and checked by the tests (1,008 passing, and the rule checks) and by the c
       release label (any other answer, or Enter, builds and signs nothing). Those checks were tried on a copy that cannot sign, in these
       cases: changes not committed, commit not tagged, no input, Enter, a wrong label, a label with a quote (all stopped) and the right
       label (went on). The real file was not run. After a signing session, run `az logout`.
+- [ ] The release check, `tools\check-release-commit.ps1`, now guards every route that signs (`MAKE EXPRESS INSTALLER.bat sign`,
+      `PACK EXPRESS.bat sign`, and `-Sign` of the two scripts). Try it by hand, which signs nothing: from the repository folder run
+      `powershell -File tools\check-release-commit.ps1`. It should stop while anything is uncommitted or the commit has no tag
+      `v<release label>`, and pass (printing the commit and the tag) once everything is committed and tagged. It was tried on scratch
+      repositories (clean and tagged, tagged beside other tags, no tag, another tag, a tag without the v, a changed file, a new
+      file, no label file, an empty label, not a repository: all as they should be). The early check at the top of the two `.bat`
+      files was tried on copies cut down to that part (with `sign` on this uncommitted tree they stop; without it they go on). The
+      `.bat` files themselves and the `-Sign` scripts were not run, because they sign.
 
 ### The options of each format
 

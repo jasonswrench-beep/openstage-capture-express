@@ -92,6 +92,15 @@ Windows SDK 10.0.22621 or later, Microsoft's signing library (`Azure.CodeSigning
 The wizard's first page then says the program is signed, and that SmartScreen may still warn at first, because the file is new.
 Without `sign`, nothing is signed and that page says so.
 
+None of the scripts in this repository signs without the release check. `tools/make-installer.ps1 -Sign` and `tools/pack.ps1 -Sign` both run
+`tools/check-release-commit.ps1` before anything is signed (it only reads git, and says why it stops: changes not committed, or the
+commit not tagged `v<release label>`), so `MAKE EXPRESS INSTALLER.bat sign`, `PACK EXPRESS.bat sign` and the scripts run by hand are
+held to it too, and the two `.bat` files run it before the build as well. `tools/check_rules.py` fails if a signing script stops
+calling it first. What it does not cover: `tools/sign_windows.py` run by hand on a file (it is shared with other OpenStage tools),
+Inno Setup's compiler run by hand with a sign tool, and builds made without `sign` (never uploaded, so never a release). The typed
+label is a reminder, not proof that a person is at the keyboard, since a program can type it; what really ends the ability to sign is
+`az logout`, so run it after each signing session.
+
 `PACK EXPRESS.bat sign` (or `tools/pack.ps1 -Sign`) signs the program in the portable zip the same way, after its icon is added, and
 the `START-HERE.txt` in the zip says so. Without `sign` the program in the zip is unsigned and `START-HERE.txt` says that.
 

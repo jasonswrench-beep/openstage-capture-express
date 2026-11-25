@@ -17,6 +17,8 @@ openstage-author repository), with Express's extra rules added. It fails if:
   * project prose or comments contain an em dash (OpenStage's writing rules avoid them);
   * a Windows batch file breaks the script rules (plain ASCII, CR LF, no brackets in echo lines inside
     blocks, cargo found through rust-setup.bat and run through cargo-run.bat);
+  * a PowerShell script that signs does not first call tools/check-release-commit.ps1 (a clean tree and a commit
+    tagged v<release label>);
   * a commit message on this branch has a Co-Authored-By line or a "Generated with" line (a warning, not a
     failure, if the git history is not there, as in a downloaded zip).
 
@@ -406,6 +408,36 @@ def check_commit_messages():
         record("PASS", name)
 
 
+def signing_guard_problems(text):
+    """Problems with how a PowerShell script that signs holds itself to the release check. Every such script (one that runs
+    tools/sign_windows.py) must call tools/check-release-commit.ps1 (clean tree, commit tagged v<release label>) before its first
+    call of the signer, so no route to a signature skips it. Returns a list of problems."""
+    guard = text.find("check-release-commit.ps1")
+    first_sign = text.find("& $python $signer")
+    if first_sign == -1:
+        return ["runs sign_windows.py in a way the rule check does not recognise (& $python $signer ...)"]
+    if guard == -1:
+        return ["signs without calling check-release-commit.ps1"]
+    if guard > first_sign:
+        return ["calls check-release-commit.ps1 only after it has already started to sign"]
+    return []
+
+
+def check_signing_guard():
+    bad = []
+    for path in sorted((ROOT / "tools").glob("*.ps1")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if "sign_windows.py" not in text:
+            continue
+        for problem in signing_guard_problems(text):
+            bad.append(f"{path.name}: {problem}")
+    name = "signing scripts check the release commit first (clean tree, tagged)"
+    if bad:
+        record("FAIL", name, "; ".join(bad))
+    else:
+        record("PASS", name)
+
+
 def check_i18n():
     """Every text the window puts in tr(), trf(), k() or tt(format!()) has a German and a French translation, and a translation keeps
     every place (`{1}`, `{2}`...) the English has. Sentences the status line says are candidates and only counted (see tools/i18n_keys.py)."""
@@ -457,6 +489,7 @@ def main():
     check_batch_files()
     check_batch_rust()
     check_commit_messages()
+    check_signing_guard()
     check_i18n()
     if "--write-third-party" in sys.argv and packages:
         write_third_party(packages)

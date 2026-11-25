@@ -18,6 +18,15 @@ echo.
 call "%~dp0rust-setup.bat"
 if errorlevel 1 goto no_rust
 
+rem A signed release is built from a tagged commit with nothing uncommitted: checked here, before the build, and again before
+rem anything is signed (tools\check-release-commit.ps1; it signs nothing).
+set "SIGNARG="
+if /i "%~1"=="sign" set "SIGNARG=-Sign"
+if not defined SIGNARG goto release_ok
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\check-release-commit.ps1"
+if errorlevel 1 goto not_releasable
+:release_ok
+
 echo Building the program. Please wait...
 if exist "installer-log.txt" del "installer-log.txt"
 rem A release keeps this computer's folder names out of the program, and knows which release it is: see tools\release-flags.ps1.
@@ -32,8 +41,6 @@ rem MAKE EXPRESS INSTALLER.bat sign signs the program and the setup (tools\sign_
 rem MAKE SIGNED EXPRESS INSTALLER.bat does that with a double-click, and names its own folder in EXPRESS_OUTDIR.
 set "OUTDIR=%~dp0dist"
 if defined EXPRESS_OUTDIR set "OUTDIR=%EXPRESS_OUTDIR%"
-set "SIGNARG="
-if /i "%~1"=="sign" set "SIGNARG=-Sign"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\make-installer.ps1" -OutDir "%OUTDIR%" %SIGNARG% >> "%~dp0installer-log.txt" 2>&1
 set "RESULT=%ERRORLEVEL%"
 type "%~dp0installer-log.txt" | findstr /i /c:"Made the installer" /c:"SHA-256" /c:"names this computer" /c:"already in" /c:"is missing" /c:"Inno Setup was not found"
@@ -44,6 +51,16 @@ echo ------------------------------------------------------------
 echo   Done. The setup file is in %OUTDIR%
 echo ------------------------------------------------------------
 if not defined EXPRESS_NO_OPEN start "" "%OUTDIR%"
+goto done
+
+:not_releasable
+echo.
+echo ------------------------------------------------------------
+echo   Nothing was built or signed: this is not a release commit.
+echo ------------------------------------------------------------
+echo.
+echo The lines above say why. Commit everything, and tag that commit
+echo v plus the release label in installer\release.txt, then try again.
 goto done
 
 :no_rust

@@ -39,6 +39,8 @@ if (-not $iscc) {
 
 $signer = Join-Path $PSScriptRoot 'sign_windows.py'
 if ($Sign) {
+    # A release is signed only from a commit that is tagged and has nothing uncommitted. This comes first, before anything is signed.
+    & (Join-Path $PSScriptRoot 'check-release-commit.ps1')
     $python = (Get-Command python -ErrorAction SilentlyContinue).Source
     if (-not $python) { throw 'Signing needs Python (for tools\sign_windows.py), and python was not found.' }
     & $python $signer --ready
