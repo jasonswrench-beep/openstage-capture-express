@@ -1994,7 +1994,7 @@ dependencies = [
 
 [[package]]
 name = "openstage-express-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "base64",
  "eframe",
@@ -2012,7 +2012,7 @@ dependencies = [
 
 [[package]]
 name = "openstage-express-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "openstage-capture-project",
  "openstage-capture-render",
@@ -2024,7 +2024,7 @@ dependencies = [
 
 [[package]]
 name = "openstage-express-export"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "base64",
  "crc32fast",
@@ -2043,7 +2043,7 @@ dependencies = [
 
 [[package]]
 name = "openstage-express-windows"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "base64",
  "openstage-capture-project",

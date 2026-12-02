@@ -11,8 +11,8 @@ pattern every tool of the OpenStage suite uses for this button.
   guides, the exports and the settings.
 * **Where it looks.** One HTTPS request to `https://api.github.com/repos/jasonswrench-beep/openstage-capture-express/releases?per_page=30`,
   made with Windows' own HTTPS code (WinHTTP), so no web library is added to the program. Windows checks the certificate. No redirect is
-  followed, no cookie is kept, at most 2 MB is read, and each step gives up after 15 seconds. Pre-releases count, because every release
-  so far is one; drafts never do. The request carries only a plain name for the program (`OpenStageCaptureExpress-update-check`).
+  followed, no cookie is kept, at most 2 MB is read, and each step gives up after 15 seconds. Pre-releases count, and so does a final release
+  such as 1.0.0 (it sorts after its own pre-releases); drafts never do. The request carries only a plain name for the program (`OpenStageCaptureExpress-update-check`).
   Nothing about the person, their guides or their computer is sent.
 * **What it compares.** This copy's exact release with the highest published tag (`vMAJOR.MINOR.PATCH`, or that with `-alpha.N`,
   `-beta.N` or `-rc.N`; a release sorts after its own pre-releases). The release is recorded when the program is built:

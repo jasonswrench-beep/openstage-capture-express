@@ -507,6 +507,12 @@ Built and checked by the tests (1,008 passing, and the rule checks) and by the c
 - [ ] Is the welcome page too long or too short? It says what the program does and does not do, and asks the language, the colours and
       the guides folder.
 
+### Release 1.0.0 (Suite 1.0)
+
+- [ ] The signed setup file `OpenStage-Capture-Express-1.0.0-x64-setup.exe` (made by `BUILD SIGNED CAPTURE EXPRESS RELEASE.bat`, which builds the tag `v1.0.0` from a clean checkout and ends with a green IT WORKED or a red IT DID NOT WORK): look at Properties > Digital Signatures (Jason Wrench, with a timestamp) and Properties > Details (1.0.0), and check its SHA-256 against the release notes you publish. Install it over an alpha.5 install by hand: the guides, exports and settings should still be there, and Help > Check for updates should say this copy is the newest.
+- [ ] From an alpha.5 install, Help > Check for updates should say that 1.0.0 is published and offer its release page, once the release is published (a draft is never offered).
+- [ ] `docs/release-notes/1.0.0.md` is the text to paste into the GitHub release, with the SHA-256 added. Read it once and say whether anything in it is not so.
+
 ### The shared core
 
 - [ ] The three capture crates now come from the core at tag `capture-v0.1.0`, no longer from OpenStage Author's repository. They were
