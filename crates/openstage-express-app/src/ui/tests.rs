@@ -5196,7 +5196,11 @@ fn ctrl_k_finds_a_command_by_its_words_and_enter_does_it() {
         .find(|id| h.name(*id).as_deref() == Some("Move step down") && h.node(*id).role() == Role::ListBoxOption)
         .unwrap();
     assert_eq!(h.node(chosen).description(), Some("Step menu"));
-    assert_eq!(h.node(chosen).keyboard_shortcut(), Some("Alt+Down"));
+    // The Mac calls the Alt key Option.
+    assert_eq!(
+        h.node(chosen).keyboard_shortcut(),
+        Some(if cfg!(target_os = "macos") { "Option+Down" } else { "Alt+Down" })
+    );
     let field = h.find(Role::TextInput, "Search for a command");
     assert_eq!(h.node(field).active_descendant(), Some(chosen), "a screen reader is told which one is chosen");
     h.key(Key::Enter, NO_MODS);

@@ -384,6 +384,13 @@ mod tests {
 
     #[test]
     fn the_folder_is_beside_the_settings() {
+        #[cfg(not(windows))]
+        assert_eq!(
+            folder_beside(Path::new("/Users/x/Library/Application Support/OpenStage Capture Express/settings.json"))
+                .unwrap(),
+            Path::new("/Users/x/Library/Application Support/OpenStage Capture Express/Export templates")
+        );
+        #[cfg(windows)]
         assert_eq!(
             folder_beside(Path::new(r"C:\Users\x\AppData\Roaming\OpenStage Capture Express\settings.json")).unwrap(),
             Path::new(r"C:\Users\x\AppData\Roaming\OpenStage Capture Express\Export templates")
