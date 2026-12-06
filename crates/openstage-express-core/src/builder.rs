@@ -689,7 +689,12 @@ mod tests {
 
     impl FakeHost {
         fn new() -> FakeHost {
-            FakeHost { next: 1, asked: Vec::new(), field: field("Email", "edit", FieldText::Text(String::new())), reads: Vec::new() }
+            FakeHost {
+                next: 1,
+                asked: Vec::new(),
+                field: field("Email", "edit", FieldText::Text(String::new())),
+                reads: Vec::new(),
+            }
         }
 
         fn set_text(&mut self, text: &str) {
@@ -1302,7 +1307,10 @@ mod tests {
     /// there); the builder never makes a step with text from it, at the first key or at the end.
     #[test]
     fn a_field_whose_password_check_fails_is_a_password_field_at_either_look() {
-        for (at_first, at_end) in [(FieldText::Password, FieldText::Text("123456".into())), (FieldText::Text("123456".into()), FieldText::Password)] {
+        for (at_first, at_end) in [
+            (FieldText::Password, FieldText::Text("123456".into())),
+            (FieldText::Text("123456".into()), FieldText::Password),
+        ] {
             let (mut b, mut h) = (builder(), FakeHost::new());
             h.field = field("Code", "edit", at_first);
             let mut drafts = run(&mut b, &mut h, vec![field_click(1000, 5, 5, "Code"), Input::Typing { at: 1100 }]);
@@ -1320,14 +1328,19 @@ mod tests {
         let (mut b, mut h) = (builder(), FakeHost::new());
         h.field = FocusedField { id: Some(vec![42, 1]), ..field("Name", "edit", FieldText::Text(String::new())) };
         let mut drafts = run(&mut b, &mut h, vec![field_click(1000, 5, 5, "Name"), Input::Typing { at: 1100 }]);
-        h.field = FocusedField { id: Some(vec![42, 2]), ..field("Card number", "edit", FieldText::Text("4111 1111".into())) };
+        h.field =
+            FocusedField { id: Some(vec![42, 2]), ..field("Card number", "edit", FieldText::Text("4111 1111".into())) };
         drafts.extend(run(&mut b, &mut h, vec![Input::Key { at: 1300, key: Key::Enter }]));
         assert_eq!(titles(&drafts), ["Click \"Name\""]);
         assert!(!format!("{drafts:?}").contains("4111"));
         // The same element at both looks is read as before.
         let (mut b, mut h) = (builder(), FakeHost::new());
         h.field = FocusedField { id: Some(vec![42, 1]), ..field("Name", "edit", FieldText::Text("Ann".into())) };
-        let drafts = run(&mut b, &mut h, vec![field_click(1000, 5, 5, "Name"), Input::Typing { at: 1100 }, Input::Key { at: 1300, key: Key::Enter }]);
+        let drafts = run(
+            &mut b,
+            &mut h,
+            vec![field_click(1000, 5, 5, "Name"), Input::Typing { at: 1100 }, Input::Key { at: 1300, key: Key::Enter }],
+        );
         assert_eq!(titles(&drafts), ["Type \"Ann\""]);
     }
 
@@ -1337,7 +1350,15 @@ mod tests {
         let (mut b, mut h) = (StepBuilder::new(Settings::default()), FakeHost::new());
         assert!(Settings::default().say_field_not_text);
         h.set_text("ann@example.org");
-        let drafts = run(&mut b, &mut h, vec![field_click(1000, 5, 5, "Email"), Input::Typing { at: 1100 }, Input::Key { at: 1300, key: Key::Enter }]);
+        let drafts = run(
+            &mut b,
+            &mut h,
+            vec![
+                field_click(1000, 5, 5, "Email"),
+                Input::Typing { at: 1100 },
+                Input::Key { at: 1300, key: Key::Enter },
+            ],
+        );
         assert_eq!(titles(&drafts), ["Type in \"Email\""]);
         assert_eq!(drafts[0].kind, DraftKind::TypeUnreadable);
         assert!(drafts[0].typed.is_none());
@@ -1346,7 +1367,15 @@ mod tests {
         // A password field still gives only its click.
         let (mut b, mut h) = (StepBuilder::new(Settings::default()), FakeHost::new());
         h.field = field("Password", "edit", FieldText::Password);
-        let drafts = run(&mut b, &mut h, vec![field_click(1000, 5, 5, "Password"), Input::Typing { at: 1100 }, Input::Key { at: 1300, key: Key::Enter }]);
+        let drafts = run(
+            &mut b,
+            &mut h,
+            vec![
+                field_click(1000, 5, 5, "Password"),
+                Input::Typing { at: 1100 },
+                Input::Key { at: 1300, key: Key::Enter },
+            ],
+        );
         assert_eq!(titles(&drafts), ["Click \"Password\""]);
     }
 

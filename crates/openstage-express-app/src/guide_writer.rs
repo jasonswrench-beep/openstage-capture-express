@@ -52,6 +52,8 @@ impl GuideWriter {
         Ok(GuideWriter { folder, session: Session::new(doc), marks })
     }
 
+    /// The guide's folder. (Only the Windows click test asks for it.)
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn path(&self) -> &Path {
         self.folder.path()
     }

@@ -3,14 +3,17 @@
 //! screen, Settings and About). The other commands are for the scripts: `export-demo`, `check-computer`, `test-clicks` and the
 //! hidden `test-window`.
 //!
-//! Two small programs call [`run`]: `openstage-capture-express.exe` (`main.rs`), which is a window program, so that no black console
+//! On a Mac there is one program, `openstage-capture-express`, inside `OpenStage Capture Express.app/Contents/MacOS/`; the scripts'
+//! commands work the same when it is run from Terminal (`test-clicks` and `test-window` are Windows only).
+//!
+//! On Windows two small programs call [`run`]: `openstage-capture-express.exe` (`main.rs`), which is a window program, so that no black console
 //! box ever appears behind the window, and `openstage-capture-express-cli.exe` (`cli.rs`), a console program that the scripts run
 //! (`EXPORT DEMO.bat` and the others), because a command prompt waits for a console program, and for nothing else, and its output can be
 //! sent to a log file. The window program is the only one that is shipped.
 
-#[cfg(windows)]
-mod capture_win;
-#[cfg(windows)]
+#[cfg(capture_os)]
+mod capture_os;
+#[cfg(capture_os)]
 mod check_computer;
 #[cfg(windows)]
 mod clicks_test;
@@ -21,6 +24,8 @@ mod export_templates;
 mod guide_writer;
 mod i18n;
 mod library;
+#[cfg(capture_os)]
+mod os;
 mod settings;
 mod target;
 mod text;
@@ -35,7 +40,7 @@ OpenStage Capture Express: turns what you do on screen into a step-by-step guide
   openstage-capture-express                          open the window
   openstage-capture-express --screen editor          start in the editor (or: home, export, settings, about, trash, deleted,
                                                      bar, choose-window, choose-area)
-  openstage-capture-express --theme dark             use the dark or the light colours (or: light) instead of Windows' setting
+  openstage-capture-express --theme dark             use the dark or the light colours (or: light) instead of the system's setting
   openstage-capture-express --height <pixels>        open the window this tall (so a picture shows more of a long screen)
   openstage-capture-express --choose-steps          choose the first three steps of the example guide (for a picture of the editor)
   openstage-capture-express --delete-steps          delete two steps of the example guide (for a picture of the Deleted steps button)
@@ -99,7 +104,7 @@ pub fn run(window_program: bool) -> ExitCode {
             }
         }
         Some("check-computer") => {
-            #[cfg(windows)]
+            #[cfg(capture_os)]
             {
                 let settings = settings::default_path().map(|p| settings::load(&p).0).unwrap_or_default();
                 if check_computer::run(&library::guides_folder(settings.guides_path())) {
@@ -108,9 +113,9 @@ pub fn run(window_program: bool) -> ExitCode {
                     ExitCode::FAILURE
                 }
             }
-            #[cfg(not(windows))]
+            #[cfg(not(capture_os))]
             {
-                eprintln!("The computer check needs Windows.");
+                eprintln!("The computer check needs Windows or a Mac.");
                 ExitCode::from(2)
             }
         }

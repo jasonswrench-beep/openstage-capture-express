@@ -41,7 +41,9 @@ pub fn open_notification_settings() {
     use windows::core::{w, PCWSTR};
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-    let _ = unsafe { ShellExecuteW(None, w!("open"), w!("ms-settings:notifications"), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    let _ = unsafe {
+        ShellExecuteW(None, w!("open"), w!("ms-settings:notifications"), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL)
+    };
 }
 
 pub fn documents_folder() -> Option<PathBuf> {

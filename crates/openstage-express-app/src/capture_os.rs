@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The real capture behind the capture bar (Windows only): a [`CaptureRun`] (hooks, UI Automation, pictures of the screen) and a
+//! The real capture behind the capture bar, on Windows and on a Mac: a [`CaptureRun`] (the hooks or the event tap, the system's
+//! accessibility information, pictures of the screen) from `crate::os`, which is the system's own crate, and a
 //! thread that writes each step to the guide folder as it is made, so a slow disk never slows the noting of clicks and a crash
 //! loses at most the step in flight (spec C10).
 //!
@@ -9,10 +10,10 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
 
+use crate::os::run::{CaptureRun, CaptureTarget, Command, RunEvent, RunOptions, RunState, RunSummary};
+use crate::os::screen;
 use openstage_express_core::capture::{Captured, MarkOptions};
 use openstage_express_core::cues::Cue;
-use openstage_express_windows::run::{CaptureRun, CaptureTarget, Command, RunEvent, RunOptions, RunState, RunSummary};
-use openstage_express_windows::screen;
 
 use crate::guide_writer::GuideWriter;
 use crate::settings::AppSettings;
@@ -69,7 +70,7 @@ fn spawn_saver(parent: PathBuf, title: String, language: String, marks: MarkOpti
     Saver { to: Some(to), back, thread }
 }
 
-pub struct WindowsCapture {
+pub struct SystemCapture {
     run: Option<CaptureRun>,
     saver: Saver,
     phase: BarPhase,
@@ -86,15 +87,15 @@ pub struct WindowsCapture {
     trouble: bool,
 }
 
-impl WindowsCapture {
-    fn new(run: CaptureRun, parent: &Path, settings: &AppSettings, target: &Target) -> WindowsCapture {
+impl SystemCapture {
+    fn new(run: CaptureRun, parent: &Path, settings: &AppSettings, target: &Target) -> SystemCapture {
         let what = target.words(&format!("the whole screen ({})", run.display));
         let marks = settings.mark_options(run.dpi_percent);
-        WindowsCapture {
+        SystemCapture {
             run: Some(run),
             saver: spawn_saver(
                 parent.to_path_buf(),
-                format!("Guide {}", openstage_express_windows::system::local_time_stamp()),
+                format!("Guide {}", crate::os::system::local_time_stamp()),
                 settings.title_language.code().to_string(),
                 marks,
             ),
@@ -118,7 +119,7 @@ impl WindowsCapture {
     }
 }
 
-impl CaptureControl for WindowsCapture {
+impl CaptureControl for SystemCapture {
     fn view(&self) -> BarView {
         BarView {
             phase: self.phase,
@@ -187,8 +188,9 @@ impl CaptureControl for WindowsCapture {
                 if summary.lost > 0 {
                     self.trouble = true;
                     said.push(format!(
-                        "{} could not be made because Windows gave no picture of the screen for {}.",
+                        "{} could not be made because {} gave no picture of the screen for {}.",
                         crate::ui::rows::steps_words(summary.lost as usize),
+                        system_words(),
                         if summary.lost == 1 { "it" } else { "them" }
                     ));
                 }
@@ -249,21 +251,22 @@ pub fn starter() -> Starter {
             target: what,
             hotkeys: run_hotkeys(settings),
         })?;
-        Ok(Box::new(WindowsCapture::new(run, library, settings, target)) as Box<dyn CaptureControl>)
+        Ok(Box::new(SystemCapture::new(run, library, settings, target)) as Box<dyn CaptureControl>)
     })
 }
 
 /// The keys the run must not count as typing: the person's own hotkeys.
-pub fn run_hotkeys(settings: &AppSettings) -> Vec<openstage_express_windows::hotkeys::Hotkey> {
+pub fn run_hotkeys(settings: &AppSettings) -> Vec<crate::os::hotkeys::Hotkey> {
     settings.hotkeys.entries().iter().map(|(_, key)| *key).collect()
 }
 
-/// Plays the cue sounds through Windows. A person turns a sound on in Settings, and presses a button there to hear it.
-pub struct WindowsCues;
+/// Plays the cue sounds through the system (Windows' PlaySound, or NSSound on a Mac). A person turns a sound on in Settings, and
+/// presses a button there to hear it.
+pub struct SystemCues;
 
-impl CuePlayer for WindowsCues {
+impl CuePlayer for SystemCues {
     fn play(&self, cue: Cue) {
-        let _ = openstage_express_windows::sound::play(cue);
+        let _ = crate::os::sound::play(cue);
     }
 }
 
@@ -284,9 +287,9 @@ fn capture_target(target: &Target) -> Result<(CaptureTarget, u32), String> {
 }
 
 /// The real desktop: the open windows, the displays, and a picture of a display.
-pub struct WindowsDesktop;
+pub struct SystemDesktop;
 
-impl Desktop for WindowsDesktop {
+impl Desktop for SystemDesktop {
     fn windows(&self) -> Result<Vec<WindowRow>, String> {
         Ok(screen::windows()?
             .into_iter()
@@ -305,7 +308,16 @@ impl Desktop for WindowsDesktop {
         let feed = screen::ScreenFeed::start(display, std::time::Duration::from_millis(40))?;
         feed.next(std::time::Duration::from_secs(5))
             .map(|(_, picture)| picture)
-            .map_err(|_| "Windows gave no picture of the display in five seconds.".to_string())
+            .map_err(|_| format!("{} gave no picture of the display in five seconds.", crate::os::SYSTEM))
+    }
+}
+
+/// The system's name in the middle of a sentence: "Windows", "the Mac".
+fn system_words() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "the Mac"
+    } else {
+        "Windows"
     }
 }
 
@@ -327,12 +339,18 @@ mod tests {
     #[test]
     fn the_run_is_told_the_persons_own_hotkeys_not_the_usual_ones() {
         use openstage_express_core::hotkey::HotkeyAction;
+        // The usual keys and a key a person may choose, in this system's words.
+        let (usual_keys, chosen): ([&str; 3], &str) = if cfg!(target_os = "macos") {
+            (["Shift+Cmd+F7", "Shift+Cmd+F8", "Shift+Cmd+F9"], "Shift+Cmd+K")
+        } else {
+            (["Ctrl+Shift+F7", "Ctrl+Shift+F8", "Ctrl+Shift+F9"], "Alt+Shift+K")
+        };
         let mut settings = AppSettings::default();
         let usual: Vec<String> = run_hotkeys(&settings).iter().map(|k| k.describe()).collect();
-        assert_eq!(usual, ["Ctrl+Shift+F7", "Ctrl+Shift+F8", "Ctrl+Shift+F9"]);
-        settings.hotkeys.try_set(HotkeyAction::CaptureNow, "Alt+Shift+K").unwrap();
+        assert_eq!(usual, usual_keys);
+        settings.hotkeys.try_set(HotkeyAction::CaptureNow, chosen).unwrap();
         let changed: Vec<String> = run_hotkeys(&settings).iter().map(|k| k.describe()).collect();
-        assert_eq!(changed, ["Ctrl+Shift+F7", "Ctrl+Shift+F8", "Alt+Shift+K"]);
+        assert_eq!(changed, [usual_keys[0], usual_keys[1], chosen]);
     }
 
     #[test]

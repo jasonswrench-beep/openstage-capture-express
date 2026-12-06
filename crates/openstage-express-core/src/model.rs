@@ -447,7 +447,15 @@ mod picture_name_tests {
         for good in ["images/step-0001.png", "images/step-0001-2.PNG", "images/a.png"] {
             assert!(is_safe_picture_path(good), "{good}");
         }
-        for bad in ["images/step-0001.exe", "images/.png", "images/png", "images/a.png.lnk", "images/../guide.json", "trash/a.png", "images/a/b.png"] {
+        for bad in [
+            "images/step-0001.exe",
+            "images/.png",
+            "images/png",
+            "images/a.png.lnk",
+            "images/../guide.json",
+            "trash/a.png",
+            "images/a/b.png",
+        ] {
             assert!(!is_safe_picture_path(bad), "{bad}");
         }
     }

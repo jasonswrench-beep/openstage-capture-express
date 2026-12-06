@@ -1,0 +1,29 @@
+[package]
+name = "openstage-express-mac"
+description = "The Mac-only parts: the event tap, the Mac's accessibility information, ScreenCaptureKit pictures (through the core), hotkeys, sound, dialogs and the update check."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+openstage-express-core = { path = "../openstage-express-core" }
+
+# Only built on a Mac (Apple silicon). Apple's own frameworks through the objc2 bindings, the same family and versions the shared
+# core uses (each Zlib OR Apache-2.0 OR MIT; block2 and libc are MIT, or MIT OR Apache-2.0). Carbon's hotkey calls are declared
+# by hand in hotkeys.rs, as no binding crate is needed for five functions.
+[target.'cfg(target_os = "macos")'.dependencies]
+openstage-capture-windows.workspace = true
+libc = "0.2"
+block2 = "0.6"
+dispatch2 = "0.3"
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-application-services = "0.3"
+objc2-app-kit = { version = "0.3", features = ["objc2-uniform-type-identifiers"] }
+objc2-uniform-type-identifiers = "0.3"
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+tempfile.workspace = true

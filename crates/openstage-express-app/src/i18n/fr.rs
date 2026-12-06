@@ -674,4 +674,14 @@ pub static ENTRIES: &[(&str, &str)] = &[
     ("{} was not moved. {why}", "Déplacement impossible pour {1}. {2}"),
     ("{} was not renamed. {why}", "Renommage impossible pour {1}. {2}"),
     ("{} {}: {}. Move or resize it with the buttons, or drag it.", "{1} {2} : {3}. Déplacez-le ou redimensionnez-le avec les boutons, ou faites-le glisser."),
+    // The Mac's own words (the same things as the Windows entries that name Windows).
+    ("Capturing (anywhere on the Mac)", "Capture (partout sur le Mac)"),
+    ("Cmd+click or Shift+click chooses several.", "Cmd+clic ou Maj+clic en sélectionne plusieurs."),
+    ("Colours: follow the Mac", "Couleurs : suivre le Mac"),
+    ("Follow the Mac", "Suivre le Mac"),
+    ("System Settings is open at Focus: turn on Do Not Disturb there, then come back and press Start.", "Les Réglages Système sont ouverts sur Concentration : activez-y Ne pas déranger, puis revenez et appuyez sur Démarrer."),
+    ("The Mac reports no display.", "Le Mac ne signale aucun écran."),
+    ("The words on the buttons and in the menus. The language the Mac uses is chosen to begin with.", "Les mots des boutons et des menus. La langue utilisée par le Mac est choisie au départ."),
+    ("To change one, write its keys joined with plus signs, such as Shift+Cmd+K. Use a letter, a digit or F1 to F20 with at least two of Control, Option, Shift and Cmd (one is enough with a function key). Control and Option together are not allowed, because VoiceOver uses them, and nor is Option with a letter without Cmd, because it types a character. Keys the Mac keeps for itself, such as Cmd+Q, are refused. On most Mac keyboards, hold Fn to press F7 and the other function keys. The change is made when you leave the box with Tab or Enter.", "Pour en modifier un, écrivez ses touches reliées par des signes plus, par exemple Shift+Cmd+K. Utilisez une lettre, un chiffre ou F1 à F20 avec au moins deux des touches Control, Option, Maj et Cmd (une seule suffit avec une touche de fonction). Control et Option ensemble ne sont pas autorisés, car VoiceOver les utilise, ni Option avec une lettre sans Cmd, car cela tape un caractère. Les touches que le Mac garde pour lui, comme Cmd+Q, sont refusées. Sur la plupart des claviers Mac, maintenez Fn pour appuyer sur F7 et les autres touches de fonction. Le changement est pris en compte quand vous quittez la zone avec Tab ou Entrée."),
+    ("You can change them in Tools > Settings. Cmd+K finds any command by its name.", "Vous pouvez les modifier dans Outils > Paramètres. Cmd+K trouve n'importe quelle commande par son nom."),
 ];

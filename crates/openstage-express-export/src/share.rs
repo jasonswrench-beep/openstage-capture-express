@@ -320,7 +320,13 @@ mod tests {
         const SECRET: &str = "ann.lee@example.org pin 4417";
         let d = demo();
         let mut value = serde_json::to_value(&d.document.guide).unwrap();
-        let typed_at = d.document.guide.steps.iter().position(|s| s.title.contains("Week 3 reflection")).expect("the demo's typing step");
+        let typed_at = d
+            .document
+            .guide
+            .steps
+            .iter()
+            .position(|s| s.title.contains("Week 3 reflection"))
+            .expect("the demo's typing step");
         value["steps"][typed_at]["typed"] = serde_json::Value::String(SECRET.to_string());
         value["steps"][typed_at]["title"] = serde_json::Value::String(format!("Type \"{SECRET}\""));
         let old = serde_json::to_vec(&value).unwrap();
@@ -329,14 +335,23 @@ mod tests {
         let id = doc.guide.steps[typed_at].id.clone();
         doc.set_title(&id, "Type the title of your work", "2026-11-13T10:00:00Z").unwrap();
         doc.guide.steps[typed_at].image_description.clear();
-        assert!(doc.guide.steps.iter().any(|s| s.program.as_deref() == Some("browser.exe")), "the guide itself still names it");
+        assert!(
+            doc.guide.steps.iter().any(|s| s.program.as_deref() == Some("browser.exe")),
+            "the guide itself still names it"
+        );
         for options in [CopyOptions::default(), originals()] {
             let made = make_copy(&doc.guide, &d.pictures, &BlockText, &options).unwrap();
             let files = unzip(&made.zip);
             for name in &files.names {
                 let bytes = String::from_utf8_lossy(files.get(name).unwrap()).to_string();
-                for private in [SECRET, "ann.lee", "4417", "browser.exe", "\"typed\"", "\"program\": \"", "\"click\": {"] {
-                    assert!(!bytes.contains(private), "{private} is in {name} (originals: {})", options.include_originals);
+                for private in
+                    [SECRET, "ann.lee", "4417", "browser.exe", "\"typed\"", "\"program\": \"", "\"click\": {"]
+                {
+                    assert!(
+                        !bytes.contains(private),
+                        "{private} is in {name} (originals: {})",
+                        options.include_originals
+                    );
                 }
             }
         }

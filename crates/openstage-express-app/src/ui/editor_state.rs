@@ -1321,8 +1321,8 @@ mod tests {
         e.rows().iter().map(Row::label).collect()
     }
 
-    /// What the window shows for a step with a text mark ("Start here") has Windows' letters on it, not blocks.
-    #[cfg(windows)]
+    /// What the window shows for a step with a text mark ("Start here") has the system's letters on it (Windows' or the Mac's), not blocks.
+    #[cfg(capture_os)]
     #[test]
     fn the_editors_picture_has_the_words_of_text_marks_in_windows_text() {
         use openstage_capture_render::BlockText;
@@ -1333,7 +1333,7 @@ mod tests {
         let as_pixels = |canvas: openstage_capture_render::Canvas| -> Vec<egui::Color32> {
             canvas.bgra.as_chunks::<4>().0.iter().map(|p| egui::Color32::from_rgb(p[2], p[1], p[0])).collect()
         };
-        let windows = as_pixels(render_marked(&picture, step, &openstage_express_windows::WindowsText).canvas);
+        let windows = as_pixels(render_marked(&picture, step, &crate::os::SystemText).canvas);
         let blocks = as_pixels(render_marked(&picture, step, &BlockText).canvas);
         assert_eq!(shown.pixels, windows, "the window draws Windows' letters");
         assert_ne!(shown.pixels, blocks, "not blocks");

@@ -8,10 +8,10 @@ use openstage_express_core::cues::Cue;
 use openstage_express_core::hotkey::{HotkeyAction, HotkeySet};
 
 use super::widgets::{self, palette};
+use crate::i18n::{k, tr, tt};
 use crate::settings::{
     AppSettings, Appearance, KeyChoice, ModeChoice, TitleLanguage, SCREENSHOT_DELAYS_MS, TYPING_DELAYS_MS,
 };
-use crate::i18n::{k, tr, tt};
 
 /// What the screen shows besides the settings themselves.
 pub struct SettingsInfo {
@@ -127,7 +127,7 @@ widgets::card_frame(ui).show(ui, |ui| {
 ui.set_width(ui.available_width());
             widgets::subheading(ui, tr("Appearance"));
             for (value, words) in
-                [(Appearance::System, k("Follow Windows")), (Appearance::Light, k("Light")), (Appearance::Dark, k("Dark"))]
+                [(Appearance::System, super::commands::on_this_system(k("Follow Windows"), k("Follow the Mac"))), (Appearance::Light, k("Light")), (Appearance::Dark, k("Dark"))]
             {
                 let r = ui.radio_value(&mut settings.appearance, value, tr(words));
                 widgets::ring(ui, &r);
@@ -211,10 +211,17 @@ ui.set_width(ui.available_width());
             ui.label(RichText::new(words).color(p.text));
             ui.label(
                 RichText::new(
-                    tr("To change one, write its keys joined with plus signs, such as Ctrl+Shift+Q. Use a letter, a digit or F1 to F24 \
+                    tr(super::commands::on_this_system(
+                        k("To change one, write its keys joined with plus signs, such as Ctrl+Shift+Q. Use a letter, a digit or F1 to F24 \
                      with at least two of Ctrl, Alt, Shift and Windows (one is enough with a function key). Ctrl and Alt together \
                      with a letter are not allowed, because some keyboards type characters with them. The change is made when you \
                      leave the box with Tab or Enter."),
+                        k("To change one, write its keys joined with plus signs, such as Shift+Cmd+K. Use a letter, a digit or F1 to F20 \
+                     with at least two of Control, Option, Shift and Cmd (one is enough with a function key). Control and Option \
+                     together are not allowed, because VoiceOver uses them, and nor is Option with a letter without Cmd, because it \
+                     types a character. Keys the Mac keeps for itself, such as Cmd+Q, are refused. On most Mac keyboards, hold Fn to \
+                     press F7 and the other function keys. The change is made when you leave the box with Tab or Enter."),
+                    )),
                 )
                 .size(13.5)
                 .color(p.muted),

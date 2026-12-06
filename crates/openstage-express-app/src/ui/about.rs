@@ -71,7 +71,8 @@ pub fn version_words() -> String {
 /// Draw the screen.
 pub fn show(ui: &mut egui::Ui, view: &AboutView<'_>) -> AboutAction {
     let mut action = AboutAction::None;
-    if super::shell::screen_header(ui, "about-top", tr("Back to guides"), tr("About OpenStage Capture Express"), false) {
+    if super::shell::screen_header(ui, "about-top", tr("Back to guides"), tr("About OpenStage Capture Express"), false)
+    {
         action = AboutAction::Back;
     }
     egui::CentralPanel::default().frame(super::shell::page_frame(ui)).show(ui, |ui| {

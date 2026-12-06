@@ -13,11 +13,11 @@ use crate::export_options::{
 };
 use crate::export_run::{Format, PictureChoices, Selection};
 use crate::export_templates::{Entry, Template};
+use crate::i18n::{tr, tt};
 use crate::settings::DocumentPicturesChoice;
 use openstage_express_export::gif::ALLOWED_SECONDS;
 use openstage_express_export::images::{DEFAULT_JPEG_QUALITY, JPEG_QUALITY_CHOICES};
 use openstage_express_export::plan::{DEFAULT_IMAGE_WIDTH, DEFAULT_PREVIEW_STEPS, IMAGE_WIDTH_CHOICES};
-use crate::i18n::{tr, tt};
 
 /// The most steps a preview can be asked for (a guide with more than this is exported whole anyway).
 pub const MAX_PREVIEW_STEPS: usize = 9999;
@@ -193,6 +193,15 @@ impl ExportState {
 
 /// A radio button whose words on the screen are short and whose name for a screen reader says what it is a choice of, because a
 /// screen reader says the name of the button the keyboard is on without the heading above it.
+/// Beside the PDF box when no PDF can be made: why, and on a Mac what to use instead.
+fn pdf_unavailable_words() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "is not in the Mac version yet. Use Word export meanwhile"
+    } else {
+        "needs the Microsoft Edge WebView2 Runtime, which this computer does not have"
+    }
+}
+
 fn choice(ui: &mut egui::Ui, selected: bool, shown: impl AsRef<str>, name: impl AsRef<str>) -> egui::Response {
     let shown = shown.as_ref();
     let name = name.as_ref();
@@ -216,7 +225,12 @@ fn option_check(ui: &mut egui::Ui, value: &mut bool, shown: impl AsRef<str>, nam
 
 /// A row of radio buttons for one setting: `heading` says what is being chosen, each item is the short words on the button and the
 /// longer name a screen reader says.
-fn option_radios<T: Copy + PartialEq>(ui: &mut egui::Ui, heading: impl AsRef<str>, value: &mut T, items: &[(T, String, String)]) {
+fn option_radios<T: Copy + PartialEq>(
+    ui: &mut egui::Ui,
+    heading: impl AsRef<str>,
+    value: &mut T,
+    items: &[(T, String, String)],
+) {
     let heading = heading.as_ref();
     let p = palette(ui);
     ui.label(RichText::new(heading).family(super::fonts::bold_family()).color(p.text));
@@ -287,8 +301,10 @@ fn format_option_cards(ui: &mut egui::Ui, state: &mut ExportState) {
             ui.set_width(ui.available_width());
             widgets::subheading(ui, tr("Options for the animated GIF"));
             ui.label(
-                RichText::new(tr("A GIF cannot be read by a screen reader. Make the web page too if anyone needs that."))
-                    .color(p.muted),
+                RichText::new(tr(
+                    "A GIF cannot be read by a screen reader. Make the web page too if anyone needs that.",
+                ))
+                .color(p.muted),
             );
             let seconds: Vec<(u32, String, String)> = ALLOWED_SECONDS
                 .iter()
@@ -318,7 +334,12 @@ fn format_option_cards(ui: &mut egui::Ui, state: &mut ExportState) {
                 tr("Show a bar along the bottom that fills as the steps go by"),
                 tr("GIF: a bar along the bottom that fills as the steps go by"),
             );
-            option_check(ui, &mut state.options.gif.loop_forever, tr("Play again and again"), tr("GIF: play again and again"));
+            option_check(
+                ui,
+                &mut state.options.gif.loop_forever,
+                tr("Play again and again"),
+                tr("GIF: play again and again"),
+            );
         });
     }
     if state.selection.contains(Format::Pdf) {
@@ -409,7 +430,12 @@ fn format_option_cards(ui: &mut egui::Ui, state: &mut ExportState) {
                 tr("A slide that lists the steps"),
                 tr("PowerPoint: a slide that lists the steps"),
             );
-            option_check(ui, &mut state.options.powerpoint.slide_numbers, tr("Slide numbers"), tr("PowerPoint: slide numbers"));
+            option_check(
+                ui,
+                &mut state.options.powerpoint.slide_numbers,
+                tr("Slide numbers"),
+                tr("PowerPoint: slide numbers"),
+            );
             option_check(
                 ui,
                 &mut state.options.powerpoint.speaker_notes,
@@ -639,7 +665,7 @@ ui.set_width(ui.available_width());
                 let about = if enabled {
                     tr(format.about())
                 } else {
-                    "needs the Microsoft Edge WebView2 Runtime, which this computer does not have".to_string()
+                    pdf_unavailable_words().to_string()
                 };
                 ui.horizontal(|ui| {
                     let response = ui.add_enabled(enabled, egui::Checkbox::new(&mut on, tr(format.name())));

@@ -23,8 +23,8 @@ pub mod ops;
 pub mod render;
 pub mod session;
 pub mod store;
-pub mod updates;
 pub mod titles;
+pub mod updates;
 
 pub use builder::{CaptureMode, Draft, DraftKind, Host, Input, StepBuilder};
 pub use error::StoreError;

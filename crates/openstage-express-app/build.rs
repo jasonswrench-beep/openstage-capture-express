@@ -5,7 +5,10 @@
 //!
 //! It writes a Windows resource file (`.res`) by hand, from `assets/icon/OpenCapture_Express.ico`, so nothing has to be installed
 //! or downloaded: no resource compiler, no extra library. The Microsoft linker takes a `.res` file as it takes any other input.
-//! Other targets (and the GNU toolchain, which cannot link a `.res` file) get no resources, and the program still builds.
+//! Other targets (and the GNU toolchain, which cannot link a `.res` file) get no resources, and the program still builds. On a Mac
+//! the icon and the version come from the app's Info.plist and icon file instead, which the bundling adds.
+//!
+//! It also says which systems Express captures on (the `capture_os` setting, below).
 
 use std::env;
 use std::fs;
@@ -24,6 +27,12 @@ fn main() {
     println!("cargo:rerun-if-changed={}", icon.display());
     println!("cargo:rerun-if-changed={}", release.display());
     println!("cargo:rerun-if-changed=build.rs");
+    // `capture_os`: a system Express can capture on (Windows, or a Mac), where `crate::os` names that system's crate. Code that only
+    // needs "some capture system" says `#[cfg(capture_os)]` instead of listing the systems each time.
+    println!("cargo::rustc-check-cfg=cfg(capture_os)");
+    if matches!(env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("windows") | Ok("macos")) {
+        println!("cargo::rustc-cfg=capture_os");
+    }
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows")
         || env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc")
     {

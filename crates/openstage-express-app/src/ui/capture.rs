@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! What the window needs from capturing, as a small interface, so the screens can be run and tested without taking pictures of
-//! anyone's screen. The real thing (hooks, UI Automation, Windows Graphics Capture) is in `capture_win.rs`; the tests use a stand-in.
+//! anyone's screen. The real thing (the hooks or event tap, the accessibility information, the system's screen capture) is in
+//! `capture_os.rs`; the tests use a stand-in.
 
 use std::path::Path;
 
@@ -15,7 +16,7 @@ use crate::target::Target;
 /// A key pressed anywhere in Windows that Express listens for.
 pub use openstage_express_core::hotkey::HotkeyAction;
 
-/// Plays the cue sounds. The real one is in `capture_win.rs`; the tests use one that only writes down what it was asked to play, so
+/// Plays the cue sounds. The real one is in `capture_os.rs`; the tests use one that only writes down what it was asked to play, so
 /// that nothing is ever heard from a test.
 pub trait CuePlayer {
     fn play(&self, cue: Cue);

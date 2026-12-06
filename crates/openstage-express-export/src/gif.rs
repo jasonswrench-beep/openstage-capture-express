@@ -371,7 +371,10 @@ pub fn export_gif(plan: &Plan, options: &GifOptions, text: &dyn TextRenderer) ->
                 };
                 let scaled = scale_to_width(&canvas, width);
                 if scaled.height > MAX_FRAME_HEIGHT {
-                    warnings.push(format!("The picture of \"{}\" is too tall for a GIF, so its frame shows the step's title.", step.title));
+                    warnings.push(format!(
+                        "The picture of \"{}\" is too tall for a GIF, so its frame shows the step's title.",
+                        step.title
+                    ));
                     card(width, card_height, &step.title, width as f32 / 18.0, text)
                 } else {
                     scaled
@@ -387,7 +390,8 @@ pub fn export_gif(plan: &Plan, options: &GifOptions, text: &dyn TextRenderer) ->
     }
     let height = frames.iter().map(|f| f.height).max().unwrap_or(card_height).min(MAX_FRAME_HEIGHT);
     if frames.len() as u64 * width as u64 * height as u64 > MAX_TOTAL_PIXELS {
-        warnings.push("The GIF would be too big to make: choose a smaller width, or make it from fewer steps.".to_string());
+        warnings
+            .push("The GIF would be too big to make: choose a smaller width, or make it from fewer steps.".to_string());
         return Export { files: Vec::new(), warnings };
     }
     let steps_total = frames.len() - usize::from(options.title_card && !plan.steps.is_empty());

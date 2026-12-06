@@ -209,7 +209,13 @@ pub fn list_row_of_many(
 
 /// A card that opens something (a guide on Home): the title on the left, a few words on the right. A button for a screen reader,
 /// named `name`. It is as wide as the room allows, but no wider than `most` (to leave room for buttons beside it).
-pub fn card(ui: &mut Ui, title: impl AsRef<str>, trailing: impl AsRef<str>, name: impl AsRef<str>, most: f32) -> Response {
+pub fn card(
+    ui: &mut Ui,
+    title: impl AsRef<str>,
+    trailing: impl AsRef<str>,
+    name: impl AsRef<str>,
+    most: f32,
+) -> Response {
     let title = title.as_ref();
     let trailing = trailing.as_ref();
     let name = name.as_ref();

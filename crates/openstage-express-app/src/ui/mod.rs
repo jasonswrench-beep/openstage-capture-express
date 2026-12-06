@@ -10,7 +10,6 @@
 
 pub mod about;
 pub mod app;
-mod welcome;
 pub mod bar;
 pub mod capture;
 pub mod choose_area;
@@ -30,6 +29,7 @@ pub mod settings;
 pub mod shell;
 pub mod theme;
 pub mod trash;
+mod welcome;
 // Made by OpenStage Author's tools/make_ui_icons.py (see the file's heading), so it is not formatted here.
 #[rustfmt::skip]
 #[allow(dead_code, clippy::approx_constant)]
@@ -305,10 +305,10 @@ impl ExpressApp {
     /// Mark every window of this program as left out of pictures of the screen (spec 8.5). Windows made later are caught within
     /// half a second.
     fn protect_own_windows(&mut self) {
-        #[cfg(windows)]
+        #[cfg(capture_os)]
         if self.last_protected.elapsed() >= Duration::from_millis(500) {
             self.last_protected = Instant::now();
-            openstage_express_windows::affinity::exclude_own_windows();
+            crate::os::affinity::exclude_own_windows();
         }
     }
 
@@ -352,12 +352,12 @@ fn save_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), Stri
 /// Listen for the hotkeys on a thread of their own and tell the window, waking it when one is pressed. The keys it listens for can be
 /// changed by sending the new set. Not used by the runs that only take a picture of the window, so that they do not take the
 /// hotkeys from a real copy of the program.
-#[cfg(windows)]
+#[cfg(capture_os)]
 fn listen_for_hotkeys(
     ctx: egui::Context,
     first: openstage_express_core::hotkey::HotkeySet,
 ) -> (Receiver<HotkeyEvent>, std::sync::mpsc::Sender<openstage_express_core::hotkey::HotkeySet>) {
-    use openstage_express_windows::hotkeys::Hotkeys;
+    use crate::os::hotkeys::Hotkeys;
     use std::sync::mpsc;
     let (tx, rx) = mpsc::channel();
     let (change_tx, change_rx) = mpsc::channel::<openstage_express_core::hotkey::HotkeySet>();
@@ -453,7 +453,7 @@ pub fn run(options: DevOptions) -> eframe::Result {
             let settings_path = settings_path.filter(|_| options.screenshot.is_none() && options.close_after.is_none());
             let library = crate::library::guides_folder(settings.guides_path());
             let exports = crate::library::exports_folder(settings.exports_path(), &library);
-            #[cfg(windows)]
+            #[cfg(capture_os)]
             let (app, hotkeys, hotkey_changes) = {
                 let dev_run = options.screenshot.is_some() || options.close_after.is_some();
                 let (hotkeys, hotkey_changes) =
@@ -466,44 +466,44 @@ pub fn run(options: DevOptions) -> eframe::Result {
                 let mut app = App::new(screen)
                     .with_capture(
                         library,
-                        crate::capture_win::starter(),
-                        &crate::capture_win::ready_words(),
-                        Box::new(openstage_express_windows::system::process_is_running),
+                        crate::capture_os::starter(),
+                        &crate::capture_os::ready_words(),
+                        Box::new(crate::os::system::process_is_running),
                     )
-                    .with_desktop(Box::new(crate::capture_win::WindowsDesktop))
-                    .with_cues(Box::new(crate::capture_win::WindowsCues))
+                    .with_desktop(Box::new(crate::capture_os::SystemDesktop))
+                    .with_cues(Box::new(crate::capture_os::SystemCues))
                     .with_system(
                         exports,
                         crate::export_run::system_pdf().is_some(),
-                        Box::new(|start| {
-                            openstage_express_windows::dialogs::choose_folder(start, "Choose where to put the exports")
-                        }),
-                        Box::new(openstage_express_windows::system::open_folder),
+                        Box::new(|start| crate::os::dialogs::choose_folder(start, "Choose where to put the exports")),
+                        Box::new(crate::os::system::open_folder),
                     )
-                    .with_notifications(Box::new(openstage_express_windows::system::open_notification_settings))
+                    .with_notifications(Box::new(crate::os::system::open_notification_settings))
                     .with_updates(
                         std::sync::Arc::new(|| {
-                            let folder = std::env::current_exe().ok().and_then(|exe| exe.parent().map(std::path::Path::to_path_buf));
-                            openstage_express_windows::updates::check(folder.as_deref())
+                            let folder = std::env::current_exe()
+                                .ok()
+                                .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf));
+                            crate::os::updates::check(folder.as_deref())
                         }),
                         Box::new(|url| {
-                            let _ = openstage_express_windows::updates::open_release_page(url);
+                            let _ = crate::os::updates::open_release_page(url);
                         }),
                     )
                     .with_file_chooser(Box::new(|start, kind| match kind {
-                        app::FileKind::GuideCopy => openstage_express_windows::dialogs::choose_file(
+                        app::FileKind::GuideCopy => crate::os::dialogs::choose_file(
                             start,
                             "Choose a copy of a guide",
                             "Copies of guides (*.zip)",
                             "*.zip",
                         ),
-                        app::FileKind::Picture => openstage_express_windows::dialogs::choose_file(
+                        app::FileKind::Picture => crate::os::dialogs::choose_file(
                             start,
                             "Choose a logo or watermark picture",
                             "PNG pictures (*.png)",
                             "*.png",
                         ),
-                        app::FileKind::Template => openstage_express_windows::dialogs::choose_file(
+                        app::FileKind::Template => crate::os::dialogs::choose_file(
                             start,
                             "Choose an export template",
                             "Export templates (*.osexport)",
@@ -513,7 +513,7 @@ pub fn run(options: DevOptions) -> eframe::Result {
                 app.set_hotkey_words(&words);
                 (app.with_settings(settings, settings_path, settings_note), hotkeys, hotkey_changes)
             };
-            #[cfg(not(windows))]
+            #[cfg(not(capture_os))]
             let (app, hotkeys, hotkey_changes) = (
                 App::new(screen).with_capture(
                     library,
@@ -528,10 +528,10 @@ pub fn run(options: DevOptions) -> eframe::Result {
             if let Some(lang) = options.language {
                 app.settings.interface_language = lang;
             }
-            // The first time the program is run it starts on the welcome page, in the language Windows uses.
-            #[cfg(windows)]
+            // The first time the program is run it starts on the welcome page, in the language the system uses.
+            #[cfg(capture_os)]
             if options.screen.is_none() && options.screenshot.is_none() && options.close_after.is_none() {
-                app.start_first_run_if_new(&openstage_express_windows::system::user_language());
+                app.start_first_run_if_new(&crate::os::system::user_language());
             }
             if let Some(y) = options.scroll {
                 app = app.with_settings_scroll(y);

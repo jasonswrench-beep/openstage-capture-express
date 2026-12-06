@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- What the hardened runtime lets OpenStage Capture Express use. Nothing extra: screen recording, Accessibility and Input
+     Monitoring need no entitlement (the Mac asks the person in System Settings), and it uses no microphone or camera. -->
+<plist version="1.0">
+<dict>
+</dict>
+</plist>

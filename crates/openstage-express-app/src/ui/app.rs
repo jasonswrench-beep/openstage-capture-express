@@ -17,7 +17,6 @@ use openstage_express_export::plan::exported_step_count;
 use openstage_express_export::share::CopyOptions;
 
 use super::about;
-use super::welcome;
 use super::bar::{self, BarAction, BarView};
 use super::capture::{
     cannot_capture, CaptureControl, CuePlayer, Desktop, HotkeyAction, NoCues, NoDesktop, Outcome, Starter,
@@ -36,6 +35,7 @@ use super::rows::{step_count, steps_words};
 use super::settings::{self as settings_screen, HotkeyEdit, SettingsAction, SettingsInfo};
 use super::shell::{self, BarButton, Saved, SearchState, TopBarView};
 use super::trash::{self, TrashAction, TrashState};
+use super::welcome;
 use super::widgets::{self, Status};
 use crate::export_run::{self, Job, Report};
 use crate::library;
@@ -300,7 +300,11 @@ impl App {
     }
 
     /// What Check for updates asks, and what opens a page of the releases (on Windows, GitHub and the person's browser).
-    pub fn with_updates(mut self, checker: Arc<dyn Fn() -> UpdateAnswer + Send + Sync>, page_opener: Box<dyn Fn(&str)>) -> App {
+    pub fn with_updates(
+        mut self,
+        checker: Arc<dyn Fn() -> UpdateAnswer + Send + Sync>,
+        page_opener: Box<dyn Fn(&str)>,
+    ) -> App {
         self.update_checker = checker;
         self.page_opener = page_opener;
         self
@@ -308,7 +312,11 @@ impl App {
 
     /// The same as `with_updates`, for a test that already has the app.
     #[cfg(test)]
-    pub fn use_updates(&mut self, checker: Arc<dyn Fn() -> UpdateAnswer + Send + Sync>, page_opener: Box<dyn Fn(&str)>) {
+    pub fn use_updates(
+        &mut self,
+        checker: Arc<dyn Fn() -> UpdateAnswer + Send + Sync>,
+        page_opener: Box<dyn Fn(&str)>,
+    ) {
         self.update_checker = checker;
         self.page_opener = page_opener;
     }
@@ -405,7 +413,11 @@ impl App {
             .templates_folder
             .as_ref()
             .and_then(|folder| crate::export_templates::extract_logo(&template, &folder.join("pictures")));
-        let words = if template.name.is_empty() { "the template".to_string() } else { format!("the template {}", template.name) };
+        let words = if template.name.is_empty() {
+            "the template".to_string()
+        } else {
+            format!("the template {}", template.name)
+        };
         self.export.apply_template(&template, logo);
         let said = format!(
             "Using {words}. The formats and the choices on this screen are now the template's. The folder the exports go into is as it was."
@@ -693,7 +705,10 @@ impl App {
             }
             BarAction::DoNotDisturb => {
                 (self.notifications)();
-                self.status.say("Windows' notification settings are open: turn on Do not disturb there, then come back and press Start.");
+                self.status.say(super::commands::on_this_system(
+                    "Windows' notification settings are open: turn on Do not disturb there, then come back and press Start.",
+                    "System Settings is open at Focus: turn on Do Not Disturb there, then come back and press Start.",
+                ));
             }
             other => {
                 // Only an action the capture can take now makes a sound: Pause while capturing, Resume while paused, Finish either way.
@@ -742,7 +757,8 @@ impl App {
         let displays = match self.desktop.displays() {
             Ok(d) if !d.is_empty() => d,
             Ok(_) => {
-                self.status.say("Windows reports no display.");
+                self.status
+                    .say(super::commands::on_this_system("Windows reports no display.", "The Mac reports no display."));
                 return;
             }
             Err(why) => {
@@ -1209,7 +1225,7 @@ impl App {
                 self.status.say(format!(
                     "Colours: {}.",
                     match appearance {
-                        Appearance::System => "following Windows",
+                        Appearance::System => super::commands::on_this_system("following Windows", "following the Mac"),
                         Appearance::Light => "light",
                         Appearance::Dark => "dark",
                     }
@@ -1578,7 +1594,9 @@ impl App {
                 match action {
                     welcome::WelcomeAction::None => {}
                     welcome::WelcomeAction::ChooseFolder => {
-                        if let Some(chosen) = (self.chooser)(&self.library).filter(|c| !openstage_express_core::fsutil::is_network_path(c)) {
+                        if let Some(chosen) = (self.chooser)(&self.library)
+                            .filter(|c| !openstage_express_core::fsutil::is_network_path(c))
+                        {
                             self.settings.guides_folder = Some(chosen.display().to_string());
                             self.library = chosen;
                             self.refresh_home();
@@ -1600,7 +1618,8 @@ impl App {
                 }
             }
             Screen::About => {
-                let view = about::AboutView { checking: self.update_job.is_some(), answer: self.update_answer.as_ref() };
+                let view =
+                    about::AboutView { checking: self.update_job.is_some(), answer: self.update_answer.as_ref() };
                 match about::show(ui, &view) {
                     about::AboutAction::None => {}
                     about::AboutAction::Back => {
@@ -1704,7 +1723,12 @@ impl App {
                         }
                     }
                     ExportAction::UseTemplateFile => {
-                        let start = self.export.templates_folder.clone().filter(|p| p.is_dir()).unwrap_or(self.export.folder.clone());
+                        let start = self
+                            .export
+                            .templates_folder
+                            .clone()
+                            .filter(|p| p.is_dir())
+                            .unwrap_or(self.export.folder.clone());
                         if let Some(chosen) = (self.file_chooser)(&start, FileKind::Template) {
                             self.use_template_from(&chosen);
                         }
@@ -1720,8 +1744,12 @@ impl App {
                             Ok(path) => {
                                 self.export.template_name.clear();
                                 self.refresh_templates();
-                                let file = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                                format!("Saved the template as {file} in {}. To share it, send that file.", path.parent().map(|p| p.display().to_string()).unwrap_or_default())
+                                let file =
+                                    path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                                format!(
+                                    "Saved the template as {file} in {}. To share it, send that file.",
+                                    path.parent().map(|p| p.display().to_string()).unwrap_or_default()
+                                )
                             }
                             Err(why) => format!("The template was not saved. {why}"),
                         };
@@ -1741,10 +1769,17 @@ impl App {
                     }
                     ExportAction::ChooseLogo => {
                         let named = PathBuf::from(&self.export.options.logo_file);
-                        let start = named.parent().filter(|p| p.is_dir()).map(Path::to_path_buf).unwrap_or(self.export.folder.clone());
+                        let start = named
+                            .parent()
+                            .filter(|p| p.is_dir())
+                            .map(Path::to_path_buf)
+                            .unwrap_or(self.export.folder.clone());
                         if let Some(chosen) = (self.file_chooser)(&start, FileKind::Picture) {
                             self.export.options.logo_file = chosen.display().to_string();
-                            self.status.say(format!("Chosen: {}. Tick the watermark or the PowerPoint logo to use it.", chosen.display()));
+                            self.status.say(format!(
+                                "Chosen: {}. Tick the watermark or the PowerPoint logo to use it.",
+                                chosen.display()
+                            ));
                         }
                     }
                 }

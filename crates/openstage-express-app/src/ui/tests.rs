@@ -1702,7 +1702,15 @@ fn settings_open_from_home_and_every_choice_has_a_name() {
     for heading in ["Appearance", "Capturing", "Folders", "Hotkeys"] {
         h.find(Role::Heading, heading);
     }
-    for radio in ["Follow Windows", "Light", "Dark", "every time", "English", "German", "French"] {
+    for radio in [
+        super::commands::on_this_system("Follow Windows", "Follow the Mac"),
+        "Light",
+        "Dark",
+        "every time",
+        "English",
+        "German",
+        "French",
+    ] {
         h.find(Role::RadioButton, radio);
     }
     for check in [
@@ -2394,7 +2402,9 @@ fn back_from_drawing_the_area_returns_to_the_bar_without_choosing() {
 // ---- changing the hotkeys, and the cue sounds
 
 use openstage_express_core::cues::Cue;
-use openstage_express_core::hotkey::{HotkeySet, KeyCombo};
+use openstage_express_core::hotkey::HotkeySet;
+#[cfg(not(target_os = "macos"))]
+use openstage_express_core::hotkey::KeyCombo;
 
 /// Writes down every sound it is asked to play. Nothing is ever played from a test.
 struct RecordedCues(Rc<RefCell<Vec<Cue>>>);
@@ -2433,6 +2443,8 @@ fn type_into(h: &mut Harness, name: &str, text: &str) {
     h.key(Key::Tab, NO_MODS);
 }
 
+/// In Windows' words; the Mac's are in `mac_hotkeys_are_shown_typed_and_refused_in_the_macs_words`.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn every_hotkey_has_a_named_box_that_shows_its_keys_and_the_usual_ones_button() {
     let dir = tempfile::tempdir().unwrap();
@@ -2448,6 +2460,8 @@ fn every_hotkey_has_a_named_box_that_shows_its_keys_and_the_usual_ones_button() 
     h.find(Role::Heading, "Sounds");
 }
 
+/// In Windows' words; the Mac's are in `mac_hotkeys_are_shown_typed_and_refused_in_the_macs_words`.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn a_hotkey_is_changed_by_typing_it_and_the_change_is_saved_said_and_handed_on() {
     let dir = tempfile::tempdir().unwrap();
@@ -2478,6 +2492,8 @@ fn a_hotkey_is_changed_by_typing_it_and_the_change_is_saved_said_and_handed_on()
     );
 }
 
+/// In Windows' words; the Mac's are in `mac_hotkeys_are_shown_typed_and_refused_in_the_macs_words`.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn a_hotkey_that_is_not_allowed_is_refused_in_words_and_nothing_changes() {
     let dir = tempfile::tempdir().unwrap();
@@ -2504,6 +2520,8 @@ fn a_hotkey_that_is_not_allowed_is_refused_in_words_and_nothing_changes() {
     assert_eq!(h.app.settings.hotkeys, HotkeySet::default());
 }
 
+/// In Windows' words; the Mac's are in `mac_hotkeys_are_shown_typed_and_refused_in_the_macs_words`.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn a_good_key_after_a_refused_one_works_and_the_refusal_goes() {
     let dir = tempfile::tempdir().unwrap();
@@ -2517,6 +2535,8 @@ fn a_good_key_after_a_refused_one_works_and_the_refusal_goes() {
     assert!(!h.has(Role::Label, &refusal), "the old refusal is gone");
 }
 
+/// In Windows' words; the Mac's are in `mac_hotkeys_are_shown_typed_and_refused_in_the_macs_words`.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn leaving_a_box_without_changing_it_changes_nothing_and_says_nothing() {
     let dir = tempfile::tempdir().unwrap();
@@ -2535,6 +2555,8 @@ fn leaving_a_box_without_changing_it_changes_nothing_and_says_nothing() {
     assert_eq!(h.node(id).value(), Some("Ctrl+Shift+F7"));
 }
 
+/// In Windows' words; the Mac's are in `mac_hotkeys_are_shown_typed_and_refused_in_the_macs_words`.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn the_usual_hotkeys_button_puts_every_box_and_key_back() {
     let dir = tempfile::tempdir().unwrap();
@@ -2565,6 +2587,8 @@ fn the_usual_hotkeys_button_puts_every_box_and_key_back() {
     assert_eq!(h.node(id).value(), Some("Ctrl+Shift+F9"));
 }
 
+/// In Windows' words; the Mac's are in `mac_hotkeys_are_shown_typed_and_refused_in_the_macs_words`.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn the_bar_names_the_hotkeys_that_are_set_now_and_leaves_out_one_that_could_not_be_set() {
     let (mut h, _state, _) = sound_harness(Default::default());
@@ -2578,6 +2602,41 @@ fn the_bar_names_the_hotkeys_that_are_set_now_and_leaves_out_one_that_could_not_
     h.app.set_hotkeys_working(&[]);
     h.settle();
     assert!(!h.has(Role::Label, "Hotkeys: Ctrl+Shift+F7 start or finish, Alt+Shift+K capture now."));
+}
+
+/// The hotkeys on a Mac: Command where Windows has Ctrl, written in the Mac's words and order, and the Mac's own rules.
+#[cfg(target_os = "macos")]
+#[test]
+fn mac_hotkeys_are_shown_typed_and_refused_in_the_macs_words() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = settings_harness(dir.path(), None);
+    h.press("Settings...");
+    for (name, keys) in
+        [("Start or finish", "Shift+Cmd+F7"), ("Pause or resume", "Shift+Cmd+F8"), ("Capture now", "Shift+Cmd+F9")]
+    {
+        let id = h.find(Role::TextInput, name);
+        assert_eq!(h.node(id).value(), Some(keys), "{name}");
+    }
+    // Typed in any order and either system's words, tidied into the Mac's.
+    type_into(&mut h, "Capture now", "command + shift + k");
+    assert_eq!(h.app.settings.hotkeys.capture_now.describe(), "Shift+Cmd+K");
+    assert_eq!(
+        h.status(),
+        "Saved. Hotkeys: Shift+Cmd+F7 start or finish, Shift+Cmd+F8 pause or resume, Shift+Cmd+K capture now."
+    );
+    let id = h.find(Role::TextInput, "Capture now");
+    assert_eq!(h.node(id).value(), Some("Shift+Cmd+K"));
+    assert!(h.app.take_hotkey_change().is_some(), "the listener is told");
+    // Option with a letter types a character on a Mac, and Cmd+Q quits a program: both are refused, and nothing changes.
+    type_into(&mut h, "Pause or resume", "Option+Shift+K");
+    assert!(h.status().starts_with("Pause or resume was not changed."), "{}", h.status());
+    assert!(h.status().contains("types a character"), "{}", h.status());
+    type_into(&mut h, "Pause or resume", "Cmd+Q");
+    assert!(h.status().contains("quit a program"), "{}", h.status());
+    type_into(&mut h, "Pause or resume", "Control+Option+F8");
+    assert!(h.status().contains("VoiceOver"), "{}", h.status());
+    assert!(h.app.take_hotkey_change().is_none(), "the listener is not troubled by a refusal");
+    assert_eq!(h.app.settings.hotkeys.pause_or_resume, HotkeySet::default().pause_or_resume);
 }
 
 #[test]
@@ -4974,7 +5033,11 @@ fn f10_goes_to_the_menus_the_arrows_move_along_and_into_them_and_escape_goes_bac
     h.find(Role::Menu, "Edit");
     assert_eq!(h.focused_words().as_deref(), Some("Undo"), "the first item has the keyboard");
     assert!(h.node(h.find(Role::MenuItem, "Undo")).is_disabled(), "nothing to undo yet: there, read as unavailable");
-    assert_eq!(h.node(h.find(Role::MenuItem, "Undo")).keyboard_shortcut(), Some("Ctrl+Z"));
+    assert_eq!(
+        h.node(h.find(Role::MenuItem, "Undo")).keyboard_shortcut(),
+        Some(super::commands::keys_here("Ctrl+Z").as_str()),
+        "Cmd+Z on a Mac"
+    );
     h.key(Key::ArrowDown, NO_MODS);
     assert_eq!(h.focused_words().as_deref(), Some("Redo"));
     h.key(Key::End, NO_MODS);
@@ -5064,7 +5127,10 @@ fn ticked_items_say_whether_they_are_ticked_and_the_colours_are_one_of_three() {
     assert_eq!(h.status(), "Colours: dark.");
     let dark = h.open_menu_with("Colours: dark").unwrap();
     assert_eq!(h.node(dark).toggled(), Some(accesskit::Toggled::True));
-    let windows = h.find(Role::MenuItemRadio, "Colours: follow Windows");
+    let windows = h.find(
+        Role::MenuItemRadio,
+        super::commands::on_this_system("Colours: follow Windows", "Colours: follow the Mac"),
+    );
     assert_eq!(h.node(windows).toggled(), Some(accesskit::Toggled::False), "one of the three at a time");
 }
 
@@ -5107,7 +5173,7 @@ fn the_navy_bar_names_the_guide_as_the_editors_first_heading_and_says_it_is_an_e
     assert!(h.node(h.find(Role::Button, "Undo")).is_disabled(), "nothing to undo yet");
     h.find(Role::Button, "Export");
     let search = h.node(h.find(Role::Button, "Search for a command"));
-    assert_eq!(search.keyboard_shortcut(), Some("Ctrl+K"));
+    assert_eq!(search.keyboard_shortcut(), Some(super::commands::keys_here("Ctrl+K").as_str()));
     assert_eq!(search.has_popup(), Some(accesskit::HasPopup::Dialog));
 }
 
@@ -5145,7 +5211,10 @@ fn the_command_search_chooses_with_up_and_down_and_escape_closes_it_and_gives_th
     h.invoke(Role::Button, "Search for a command");
     h.find(Role::Dialog, "Search for a command");
     h.type_text("colours");
-    assert_eq!(chosen_result(&h).as_deref(), Some("Colours: follow Windows"));
+    assert_eq!(
+        chosen_result(&h).as_deref(),
+        Some(super::commands::on_this_system("Colours: follow Windows", "Colours: follow the Mac"))
+    );
     h.key(Key::ArrowDown, NO_MODS);
     assert_eq!(chosen_result(&h).as_deref(), Some("Colours: light"));
     h.key(Key::ArrowUp, NO_MODS);
@@ -5188,12 +5257,14 @@ fn ctrl_slash_lists_the_keys_in_groups_and_escape_closes_the_list() {
         "The steps list",
         "Working with steps",
         "Marks and the picture",
-        "Capturing (anywhere in Windows)",
+        super::commands::on_this_system("Capturing (anywhere in Windows)", "Capturing (anywhere on the Mac)"),
     ] {
         h.find(Role::Heading, group);
     }
     for keys in ["Ctrl+K", "F10", "Alt+Up, Alt+Down", "Ctrl+Shift+Delete"] {
-        assert!(h.has(Role::Label, keys), "{keys} is listed");
+        // In the Mac's words on a Mac: Cmd+K, Option+Up, Shift+Cmd+Delete.
+        let keys = super::commands::keys_here(keys);
+        assert!(h.has(Role::Label, &keys), "{keys} is listed");
     }
     h.invoke(Role::Button, "Close");
     assert!(!h.has(Role::Dialog, "Keyboard keys"));
@@ -5286,8 +5357,8 @@ fn the_picture_switches_open_a_menu_the_command_search_or_the_keys_and_a_wrong_m
 /// the About screen says the answer in words; the release page is offered, and only a page of Express's releases is ever handed on.
 #[test]
 fn check_for_updates_asks_once_and_the_about_screen_offers_the_release_page() {
-    use openstage_express_core::updates::{UpdateAnswer, UpdateState, RELEASES_PAGE};
     use super::commands::Command;
+    use openstage_express_core::updates::{UpdateAnswer, UpdateState, RELEASES_PAGE};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
     let asked = Arc::new(AtomicUsize::new(0));
@@ -5295,7 +5366,11 @@ fn check_for_updates_asks_once_and_the_about_screen_offers_the_release_page() {
     let mut h = Harness::new(Screen::Home);
     let count = asked.clone();
     let page = format!("{RELEASES_PAGE}/tag/v0.1.0-alpha.9");
-    let answer = UpdateAnswer { state: UpdateState::Newer, message: "A newer version is published: 0.1.0 alpha 9.".into(), url: Some(page.clone()) };
+    let answer = UpdateAnswer {
+        state: UpdateState::Newer,
+        message: "A newer version is published: 0.1.0 alpha 9.".into(),
+        url: Some(page.clone()),
+    };
     let record = opened.clone();
     h.app.use_updates(
         Arc::new(move || {
@@ -5322,7 +5397,11 @@ fn check_for_updates_asks_once_and_the_about_screen_offers_the_release_page() {
     // An answer that offers a page that is not one of Express's releases offers no button at all.
     let mut h = Harness::new(Screen::Home);
     h.app.use_updates(
-        Arc::new(|| UpdateAnswer { state: UpdateState::Error, message: "Odd.".into(), url: Some("https://example.org/".into()) }),
+        Arc::new(|| UpdateAnswer {
+            state: UpdateState::Error,
+            message: "Odd.".into(),
+            url: Some("https://example.org/".into()),
+        }),
         Box::new(|_| panic!("nothing may be opened")),
     );
     h.app.run_command(Command::CheckForUpdates);
@@ -5342,7 +5421,9 @@ fn the_about_screen_credits_the_icons_and_their_licences() {
     let mut h = Harness::new(Screen::Home);
     h.press("About and licences");
     let said: Vec<String> = h.order.iter().filter_map(|id| h.name(*id)).collect();
-    for words in ["Lucide icons", "ISC License", "derived from the Feather project", "Copyright (c) 2013-present Cole Bemis"] {
+    for words in
+        ["Lucide icons", "ISC License", "derived from the Feather project", "Copyright (c) 2013-present Cole Bemis"]
+    {
         assert!(said.iter().any(|s| s.contains(words)), "the About screen says {words:?}");
     }
 }
@@ -5381,7 +5462,9 @@ fn each_format_that_has_options_shows_them_only_while_it_is_chosen_and_names_eac
     h.invoke(Role::CheckBox, "Word document");
     h.invoke(Role::CheckBox, "PDF");
     h.find(Role::Heading, "Options for the PDF");
-    for absent in ["Options for the animated GIF", "Options for the Word document", "Options for the PowerPoint presentation"] {
+    for absent in
+        ["Options for the animated GIF", "Options for the Word document", "Options for the PowerPoint presentation"]
+    {
         assert!(!h.has(Role::Heading, absent), "{absent} shows before its format is chosen");
     }
     assert!(is_on(&h, Role::RadioButton, "PDF paper size A4"));
@@ -5394,9 +5477,12 @@ fn each_format_that_has_options_shows_them_only_while_it_is_chosen_and_names_eac
     h.invoke(Role::CheckBox, "Animated GIF");
     h.invoke(Role::CheckBox, "Word document");
     h.invoke(Role::CheckBox, "PowerPoint presentation");
-    for heading in
-        ["Options for the animated GIF", "Options for the PDF", "Options for the Word document", "Options for the PowerPoint presentation"]
-    {
+    for heading in [
+        "Options for the animated GIF",
+        "Options for the PDF",
+        "Options for the Word document",
+        "Options for the PowerPoint presentation",
+    ] {
         h.find(Role::Heading, heading);
     }
     // The same words on two formats are two controls, each named for its format.
@@ -5448,7 +5534,9 @@ fn every_option_can_be_reached_and_changed_with_the_keyboard_alone() {
     }
     h.focus_on(Role::RadioButton, "Word paper size Letter");
     h.key(Key::Space, NO_MODS);
-    assert!(is_on(&h, Role::RadioButton, "Word paper size Letter") && !is_on(&h, Role::RadioButton, "Word paper size A4"));
+    assert!(
+        is_on(&h, Role::RadioButton, "Word paper size Letter") && !is_on(&h, Role::RadioButton, "Word paper size A4")
+    );
     assert_eq!(h.focused_words().as_deref(), Some("Word paper size Letter"), "the keyboard stays where it was");
     h.focus_on(Role::CheckBox, "PowerPoint: a slide that lists the steps");
     h.key(Key::Space, NO_MODS);
@@ -5491,8 +5579,7 @@ fn the_options_chosen_on_the_screen_reach_the_word_file_the_presentation_and_the
     assert!(first.contains("<a:t>Team guide</a:t>"), "the footer line, with its spaces tidied: {first}");
     // The GIF: every frame stays 5 seconds, there is a title card as well as the steps, and it does not loop.
     let gif = std::fs::read(only_file(&run, "gif")).unwrap();
-    let delays: Vec<[u8; 2]> =
-        gif.windows(6).filter(|w| w[..3] == [0x21, 0xF9, 0x04]).map(|w| [w[4], w[5]]).collect();
+    let delays: Vec<[u8; 2]> = gif.windows(6).filter(|w| w[..3] == [0x21, 0xF9, 0x04]).map(|w| [w[4], w[5]]).collect();
     let d = openstage_express_export::demo::demo();
     let frames = openstage_express_export::plan::plan(
         &d.document.guide,
@@ -5531,7 +5618,10 @@ fn the_options_chosen_are_kept_in_the_settings_and_are_there_the_next_time() {
     assert!(is_on(&again, Role::RadioButton, "GIF: each step stays 8 seconds"));
     assert!(!is_on(&again, Role::RadioButton, "GIF: each step stays 3 seconds"));
     assert!(is_on(&again, Role::CheckBox, "PowerPoint: a slide that lists the steps"));
-    assert_eq!(again.node(again.find(Role::TextInput, "PowerPoint: the line at the foot of every slide")).value(), Some("Team"));
+    assert_eq!(
+        again.node(again.find(Role::TextInput, "PowerPoint: the line at the foot of every slide")).value(),
+        Some("Team")
+    );
 }
 
 // ---- the logo and the watermark
@@ -5632,7 +5722,11 @@ fn a_watermark_chosen_on_the_screen_is_drawn_into_the_pictures_the_export_makes(
     assert_ne!(&picture.bgra[last..last + 3], &[255, 0, 255], "and the far corner is not");
     // The choices are kept for next time.
     let kept = &h.app.settings.export_options;
-    assert!(kept.watermark.on && kept.watermark.place == crate::export_options::Spot::TopLeft && kept.watermark.opacity == 100);
+    assert!(
+        kept.watermark.on
+            && kept.watermark.place == crate::export_options::Spot::TopLeft
+            && kept.watermark.opacity == 100
+    );
 }
 
 #[test]
@@ -5740,7 +5834,11 @@ fn a_template_is_saved_in_its_folder_listed_and_used_to_bring_the_choices_back_b
     type_in_box(&mut h, TEMPLATE_NAME_BOX, "  My   handout ");
     h.invoke(Role::Button, SAVE_TEMPLATE);
     let saved = dir.path().join("Export templates").join("My handout.osexport");
-    assert!(saved.is_file(), "{:?}", std::fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.path()).collect::<Vec<_>>());
+    assert!(
+        saved.is_file(),
+        "{:?}",
+        std::fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.path()).collect::<Vec<_>>()
+    );
     assert!(h.status().starts_with("Saved the template as My handout.osexport in "), "{}", h.status());
     h.find(Role::Button, "Use the template My handout");
     assert_eq!(h.node(h.find(Role::TextInput, TEMPLATE_NAME_BOX)).value(), Some(""), "the box is empty again");
@@ -5762,7 +5860,10 @@ fn a_template_is_saved_in_its_folder_listed_and_used_to_bring_the_choices_back_b
     assert!(is_on(&h, Role::RadioButton, "GIF: each step stays 8 seconds"));
     assert!(is_on(&h, Role::CheckBox, "Animated GIF") && is_on(&h, Role::CheckBox, "PowerPoint presentation"));
     assert!(is_on(&h, Role::CheckBox, "Word document"));
-    assert_eq!(h.node(h.find(Role::TextInput, "PowerPoint: the line at the foot of every slide")).value(), Some("Team"));
+    assert_eq!(
+        h.node(h.find(Role::TextInput, "PowerPoint: the line at the foot of every slide")).value(),
+        Some("Team")
+    );
     assert_eq!(h.app.export.folder, folder_before, "where exports go is not the template's");
     assert!(!h.app.export.open_after, "nor is whether to open the folder");
     // A second template with the same name does not replace the first.
@@ -5817,7 +5918,10 @@ fn a_templates_logo_goes_with_it_to_another_computer_and_a_pdf_is_left_out_where
     let file = dir.path().join("Export templates").join("Branded.osexport");
     let text = std::fs::read_to_string(&file).unwrap();
     assert!(text.contains("\"logoPng\": \""), "the picture is inside the template");
-    assert!(!text.contains("mine.png") && !text.contains(&dir.path().display().to_string().replace('\\', "\\\\")), "and not its place on this computer: {text}");
+    assert!(
+        !text.contains("mine.png") && !text.contains(&dir.path().display().to_string().replace('\\', "\\\\")),
+        "and not its place on this computer: {text}"
+    );
     // Another computer: no such picture, and no PDF engine.
     let other = tempfile::tempdir().unwrap();
     let mut h = template_harness(other.path(), Some(file));
@@ -5876,7 +5980,11 @@ fn the_first_run_starts_on_the_welcome_page_in_the_language_windows_uses_and_sta
     assert_eq!(h.app.screen, Screen::Welcome);
     assert_eq!(h.app.settings.interface_language, crate::i18n::Lang::De, "Windows is set to German");
     h.find(Role::Heading, "Willkommen bei OpenStage Capture Express");
-    for (words, on) in [("Sprache des Programms: English", false), ("Sprache des Programms: Deutsch", true), ("Sprache des Programms: Fran\u{e7}ais", false)] {
+    for (words, on) in [
+        ("Sprache des Programms: English", false),
+        ("Sprache des Programms: Deutsch", true),
+        ("Sprache des Programms: Fran\u{e7}ais", false),
+    ] {
         assert_eq!(is_on(&h, Role::RadioButton, words), on, "{words}");
     }
     h.find(Role::Heading, "Was das Programm tut und nicht tut");
@@ -5921,7 +6029,13 @@ fn the_welcome_page_can_open_the_example_guide_choose_colours_and_is_reachable_b
         h.key(Key::Tab, NO_MODS);
         seen.extend(h.focused_words());
     }
-    for must in ["Language of the program: Deutsch", "Light", "Choose another folder...", "Start", "Look at the example guide first"] {
+    for must in [
+        "Language of the program: Deutsch",
+        "Light",
+        "Choose another folder...",
+        "Start",
+        "Look at the example guide first",
+    ] {
         assert!(seen.iter().any(|s| s == must), "the keyboard never reached {must:?}: {seen:?}");
     }
     h.invoke(Role::Button, "Look at the example guide first");
@@ -5943,7 +6057,11 @@ fn a_settings_file_from_before_there_was_a_welcome_page_does_not_bring_it_back_a
     let (saved, _) = crate::settings::load(&path);
     assert!(!saved.first_run_done && saved.interface_language == crate::i18n::Lang::De);
     std::fs::write(&path, br#"{"interfaceLanguage": "klingon"}"#).unwrap();
-    assert_eq!(crate::settings::load(&path).0.interface_language, crate::i18n::Lang::En, "an unknown language is English");
+    assert_eq!(
+        crate::settings::load(&path).0.interface_language,
+        crate::i18n::Lang::En,
+        "an unknown language is English"
+    );
 }
 
 #[test]
@@ -6026,8 +6144,18 @@ fn the_menus_the_command_search_and_the_keys_list_are_in_the_language_too() {
 fn the_words_reach_what_a_screen_reader_reads_and_the_status_line_in_each_language() {
     use crate::i18n::Lang;
     for (lang, start, undo, added) in [
-        (Lang::Fr, "D\u{e9}marrer la capture", "Annuler", "Une \u{e9}tape vide a \u{e9}t\u{e9} ajout\u{e9}e. Saisissez son titre."),
-        (Lang::De, "Aufnahme starten", "R\u{fc}ckg\u{e4}ngig", "Ein leerer Schritt wurde hinzugef\u{fc}gt. Geben Sie seinen Titel ein."),
+        (
+            Lang::Fr,
+            "D\u{e9}marrer la capture",
+            "Annuler",
+            "Une \u{e9}tape vide a \u{e9}t\u{e9} ajout\u{e9}e. Saisissez son titre.",
+        ),
+        (
+            Lang::De,
+            "Aufnahme starten",
+            "R\u{fc}ckg\u{e4}ngig",
+            "Ein leerer Schritt wurde hinzugef\u{fc}gt. Geben Sie seinen Titel ein.",
+        ),
     ] {
         let dir = tempfile::tempdir().unwrap();
         let mut h = picture_harness(dir.path(), AppSettings { first_run_done: true, ..AppSettings::default() });

@@ -332,7 +332,10 @@ mod tests {
         assert!(steps.iter().any(|s| s.skipped));
         assert!(steps.iter().any(|s| s.parent.is_some()));
         assert!(steps.iter().any(|s| s.kind == StepKind::Block));
-        assert!(steps.iter().any(|s| s.title.contains("Week 3 reflection")), "a step for what was typed, in its title only");
+        assert!(
+            steps.iter().any(|s| s.title.contains("Week 3 reflection")),
+            "a step for what was typed, in its title only"
+        );
         assert!(steps.iter().all(|s| s.image.as_ref().is_none_or(|i| d.pictures.0.contains_key(&i.file))));
     }
 

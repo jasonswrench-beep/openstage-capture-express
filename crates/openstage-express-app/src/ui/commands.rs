@@ -131,7 +131,13 @@ pub const MENUS: [MenuPlan; 7] = [
     MenuPlan { title: k("Tools"), items: &[Some(Command::Settings)] },
     MenuPlan {
         title: k("Help"),
-        items: &[Some(Command::SearchCommands), Some(Command::KeyboardKeys), None, Some(Command::CheckForUpdates), Some(Command::About)],
+        items: &[
+            Some(Command::SearchCommands),
+            Some(Command::KeyboardKeys),
+            None,
+            Some(Command::CheckForUpdates),
+            Some(Command::About),
+        ],
     },
 ];
 
@@ -207,7 +213,9 @@ impl Command {
             Command::DeleteMark => tr("Delete mark"),
             Command::FocusedAllOn => tr("Focused view on for every step"),
             Command::FocusedAllOff => tr("Focused view off for every step"),
-            Command::Colours(Appearance::System) => tr("Colours: follow Windows"),
+            Command::Colours(Appearance::System) => {
+                tr(on_this_system(k("Colours: follow Windows"), k("Colours: follow the Mac")))
+            }
             Command::Colours(Appearance::Light) => tr("Colours: light"),
             Command::Colours(Appearance::Dark) => tr("Colours: dark"),
             Command::Settings => tr("Settings..."),
@@ -254,21 +262,23 @@ impl Command {
         }
     }
 
-    /// The keys that do it, as a person types them.
+    /// The keys that do it, as a person types them on this system: Ctrl on Windows is Cmd on a Mac and Alt is Option (egui's
+    /// `Modifiers::COMMAND` is Cmd on a Mac), written in the Mac's order. Redo is written Shift+Cmd+Z on a Mac, as Mac programs do;
+    /// Cmd+Y works too.
     pub fn keys(self) -> Option<&'static str> {
         Some(match self {
-            Command::Undo => "Ctrl+Z",
-            Command::Redo => "Ctrl+Y",
-            Command::ChooseAll => "Ctrl+A",
-            Command::DeleteStep => "Ctrl+Shift+Delete",
-            Command::MoveUp => "Alt+Up",
-            Command::MoveDown => "Alt+Down",
-            Command::PreviousStep => "Ctrl+Shift+Up",
-            Command::NextStep => "Ctrl+Shift+Down",
+            Command::Undo => on_this_system("Ctrl+Z", "Cmd+Z"),
+            Command::Redo => on_this_system("Ctrl+Y", "Shift+Cmd+Z"),
+            Command::ChooseAll => on_this_system("Ctrl+A", "Cmd+A"),
+            Command::DeleteStep => on_this_system("Ctrl+Shift+Delete", "Shift+Cmd+Delete"),
+            Command::MoveUp => on_this_system("Alt+Up", "Option+Up"),
+            Command::MoveDown => on_this_system("Alt+Down", "Option+Down"),
+            Command::PreviousStep => on_this_system("Ctrl+Shift+Up", "Shift+Cmd+Up"),
+            Command::NextStep => on_this_system("Ctrl+Shift+Down", "Shift+Cmd+Down"),
             Command::EditTitle => "F2",
             Command::DeleteMark => "Delete",
-            Command::SearchCommands => "Ctrl+K",
-            Command::KeyboardKeys => "Ctrl+/",
+            Command::SearchCommands => on_this_system("Ctrl+K", "Cmd+K"),
+            Command::KeyboardKeys => on_this_system("Ctrl+/", "Cmd+/"),
             _ => return None,
         })
     }
@@ -399,6 +409,48 @@ pub fn search(typed: &str) -> Vec<Command> {
     found.into_iter().map(|(_, _, c)| c).collect()
 }
 
+/// The first words on Windows (and any system but a Mac), the second on a Mac.
+pub const fn on_this_system(windows: &'static str, mac: &'static str) -> &'static str {
+    if cfg!(target_os = "macos") {
+        mac
+    } else {
+        windows
+    }
+}
+
+/// Keys written the Windows way (`Ctrl+Shift+Up, Alt+click`) as a person on this system writes them.
+pub fn keys_here(windows: &str) -> String {
+    keys_on(windows, cfg!(target_os = "macos"))
+}
+
+/// On a Mac: Cmd for Ctrl (egui's `Modifiers::COMMAND`), Option for Alt, and the modifiers in the Mac's order (Control, Option, Shift,
+/// Cmd). Each combination of a list (`A, B`) is turned on its own; anything else is left as it is.
+pub fn keys_on(windows: &str, mac: bool) -> String {
+    if !mac {
+        return windows.to_string();
+    }
+    const ORDER: [&str; 4] = ["Control", "Option", "Shift", "Cmd"];
+    windows
+        .split(", ")
+        .map(|combo| {
+            let parts: Vec<&str> = combo.split('+').collect();
+            let Some((last, modifiers)) = parts.split_last() else { return combo.to_string() };
+            let mut mac_modifiers: Vec<&str> = modifiers
+                .iter()
+                .map(|m| match *m {
+                    "Ctrl" => "Cmd",
+                    "Alt" => "Option",
+                    other => other,
+                })
+                .collect();
+            mac_modifiers.sort_by_key(|m| ORDER.iter().position(|o| o == m).unwrap_or(ORDER.len()));
+            mac_modifiers.push(last);
+            mac_modifiers.join("+")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -433,13 +485,47 @@ mod tests {
     }
 
     #[test]
+    fn keys_are_written_in_the_macs_words_on_a_mac() {
+        assert_eq!(keys_on("Ctrl+K", true), "Cmd+K");
+        assert_eq!(keys_on("Ctrl+Shift+Up, Ctrl+Shift+Down", true), "Shift+Cmd+Up, Shift+Cmd+Down");
+        assert_eq!(keys_on("Alt+Up, Alt+Down", true), "Option+Up, Option+Down");
+        assert_eq!(keys_on("Ctrl+click, Shift+click", true), "Cmd+click, Shift+click");
+        assert_eq!(keys_on("Ctrl+Y, Ctrl+Shift+Z", true), "Cmd+Y, Shift+Cmd+Z");
+        assert_eq!(keys_on("Space while dragging", true), "Space while dragging");
+        assert_eq!(keys_on("Ctrl+Shift+Up", false), "Ctrl+Shift+Up", "Windows' words are left as they are");
+        for c in Command::all() {
+            if let Some(keys) = c.keys() {
+                let windows_words = match c {
+                    Command::Undo => "Ctrl+Z",
+                    Command::Redo => "Ctrl+Y",
+                    Command::ChooseAll => "Ctrl+A",
+                    Command::DeleteStep => "Ctrl+Shift+Delete",
+                    Command::MoveUp => "Alt+Up",
+                    Command::MoveDown => "Alt+Down",
+                    Command::PreviousStep => "Ctrl+Shift+Up",
+                    Command::NextStep => "Ctrl+Shift+Down",
+                    Command::SearchCommands => "Ctrl+K",
+                    Command::KeyboardKeys => "Ctrl+/",
+                    _ => keys,
+                };
+                if cfg!(target_os = "macos") && c != Command::Redo {
+                    assert_eq!(keys, keys_on(windows_words, true), "{c:?}");
+                } else if !cfg!(target_os = "macos") {
+                    assert_eq!(keys, windows_words, "{c:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn keys_are_written_the_way_a_person_types_them() {
         for c in Command::all() {
             if let Some(keys) = c.keys() {
                 assert!(!keys.contains(' ') && !keys.ends_with('+'), "{keys:?}");
             }
         }
-        assert_eq!(Command::SearchCommands.keys(), Some("Ctrl+K"));
-        assert_eq!(Command::KeyboardKeys.keys(), Some("Ctrl+/"));
+        let (search, list) = if cfg!(target_os = "macos") { ("Cmd+K", "Cmd+/") } else { ("Ctrl+K", "Ctrl+/") };
+        assert_eq!(Command::SearchCommands.keys(), Some(search));
+        assert_eq!(Command::KeyboardKeys.keys(), Some(list));
     }
 }

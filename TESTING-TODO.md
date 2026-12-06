@@ -519,6 +519,28 @@ Built and checked by the tests (1,008 passing, and the rule checks) and by the c
       compared file by file with the old ones (the same apart from line endings) and all 1,008 tests pass on them. Build once from a fresh
       clone on another computer to be sure nothing beside the folder is needed.
 
+### The Mac version (2026-12-06)
+
+Nothing of the Mac version has run on a Mac: it was built and linted for `aarch64-apple-darwin` on Windows only. Each of these needs a
+real Mac (macOS 13 or later), with the signed bundle, since the permissions belong to it.
+
+- [ ] The permissions: on first start, Screen Recording is asked for; `openstage-capture-express check-computer` says PASS or FAIL for Screen Recording,
+      Accessibility and Input Monitoring, and each FAIL says where to turn it on. Run from Terminal, the permissions are Terminal's.
+- [ ] Clicks and keys: the event tap sees clicks and typing in other programs, and turns itself back on after macOS switches it off
+      (a long pause in a debugger, or Secure Input in a password field).
+- [ ] The hotkeys Shift+Cmd+F7, F8 and F9 work in every program, with and without Fn, and a refused key says why (Cmd+Q,
+      Control+Option with anything, Option with a letter).
+- [ ] Field names and passwords: a click in Safari, Mail, Chrome, an Electron program (VS Code, Slack) and a Finder window gives a
+      named step; typing in a password field is never shown or written, in Safari and in Chrome.
+- [ ] Pictures: on a Retina display the circle is on the click; with a Retina and an ordinary display side by side, a click on each
+      is in the right place; a window capture and an area capture take the right part.
+- [ ] Express's own windows never appear in a picture, including ones opened after Start, on macOS 13, 14 and 15.
+- [ ] The cue sounds play, and the folder dialog opens and returns the chosen folder.
+- [ ] Check for updates answers, and refuses with `update-check.txt` saying `off` in `Contents/Resources`.
+- [ ] Help opens Focus in System Settings for Do Not Disturb; the Documents folder, the settings file and the guides folder are where the
+      README says.
+- [ ] VoiceOver reads the window the way NVDA does on Windows (the window library's AccessKit gives it the same tree).
+
 ### Decisions that are mine until you say otherwise
 
 - A template holds every choice on the Export screen, not one format's; one for a single format is a template with only that format

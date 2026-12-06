@@ -38,7 +38,8 @@ pub fn open_release_page(url: &str) -> bool {
     if !is_release_page(url) {
         return false;
     }
-    let result = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    let result =
+        unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
     // ShellExecuteW says it worked with a number above 32.
     result.0 as isize > 32
 }
@@ -46,10 +47,11 @@ pub fn open_release_page(url: &str) -> bool {
 use std::ffi::c_void;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Networking::WinHttp::{
-    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse,
-    WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts, INTERNET_DEFAULT_HTTPS_PORT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-    WINHTTP_DISABLE_COOKIES, WINHTTP_DISABLE_REDIRECTS, WINHTTP_FLAG_SECURE, WINHTTP_OPTION_DISABLE_FEATURE,
-    WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
+    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData,
+    WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts, INTERNET_DEFAULT_HTTPS_PORT,
+    WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_DISABLE_COOKIES, WINHTTP_DISABLE_REDIRECTS, WINHTTP_FLAG_SECURE,
+    WINHTTP_OPTION_DISABLE_FEATURE, WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER,
+    WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
 };
 
 /// A WinHTTP handle that is closed when it goes.
@@ -65,7 +67,8 @@ impl Drop for Handle {
     }
 }
 
-const UNREACHABLE: &str = "GitHub could not be reached. Check the internet connection, or look at the releases page later.";
+const UNREACHABLE: &str =
+    "GitHub could not be reached. Check the internet connection, or look at the releases page later.";
 
 fn opened(raw: *mut c_void) -> Result<Handle, String> {
     if raw.is_null() {
@@ -77,7 +80,8 @@ fn opened(raw: *mut c_void) -> Result<Handle, String> {
 
 fn set_number(handle: &Handle, option: u32, value: u32) -> Result<(), String> {
     let bytes = value.to_ne_bytes();
-    unsafe { WinHttpSetOption(Some(handle.0 as *const c_void), option, Some(&bytes)) }.map_err(|_| UNREACHABLE.to_string())
+    unsafe { WinHttpSetOption(Some(handle.0 as *const c_void), option, Some(&bytes)) }
+        .map_err(|_| UNREACHABLE.to_string())
 }
 
 /// GET https://host/path, and the answer as text.
@@ -87,8 +91,10 @@ fn get(host: &str, path: &str) -> Result<String, String> {
     let path = HSTRING::from(path);
     let verb = HSTRING::from("GET");
     unsafe {
-        let session = opened(WinHttpOpen(&agent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0))?;
-        WinHttpSetTimeouts(session.0, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS).map_err(|_| UNREACHABLE.to_string())?;
+        let session =
+            opened(WinHttpOpen(&agent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0))?;
+        WinHttpSetTimeouts(session.0, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS)
+            .map_err(|_| UNREACHABLE.to_string())?;
         set_number(&session, WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER)?;
         let connection = opened(WinHttpConnect(session.0, &host, INTERNET_DEFAULT_HTTPS_PORT, 0))?;
         let request = opened(WinHttpOpenRequest(
@@ -117,7 +123,9 @@ fn get(host: &str, path: &str) -> Result<String, String> {
         )
         .map_err(|_| UNREACHABLE.to_string())?;
         if status != 200 {
-            return Err(format!("GitHub answered with an error ({status}). Try again later, or look at the releases page."));
+            return Err(format!(
+                "GitHub answered with an error ({status}). Try again later, or look at the releases page."
+            ));
         }
 
         let mut body: Vec<u8> = Vec::new();

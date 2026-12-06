@@ -4,6 +4,7 @@ members = [
     "crates/openstage-express-core",
     "crates/openstage-express-export",
     "crates/openstage-express-windows",
+    "crates/openstage-express-mac",
     "crates/openstage-express-app",
 ]
 
@@ -24,15 +25,17 @@ sha2 = "0.10"
 flate2 = "1"
 crc32fast = "1"
 # OpenStage Capture's crates, from the shared core (openstage-core, public) at one fixed tag, so that a clone of this repository
-# anywhere builds the same capture code that was shipped, with nothing beside it. It is the code this program pinned to OpenStage
-# Author's repository (commit 4c8d23f), moved to the core unchanged (checked file by file, line endings aside). A change to it is
+# anywhere builds the same capture code that was shipped, with nothing beside it. capture-v0.1.0 was the code this program pinned to
+# OpenStage Author's repository (commit 4c8d23f), moved to the core unchanged; capture-v0.2.0 adds the core's Mac side
+# (ScreenCaptureKit display pictures, the window list, Core Text for MacText, statvfs for free space). A change to it is
 # made in the core first and gets a new tag; to move to it, change the tag in all three lines together, build, run TEST EXPRESS.bat,
 # and name the tag in the release notes.
-openstage-capture-project = { git = "https://github.com/jasonswrench-beep/openstage-core", tag = "capture-v0.1.0" }
-openstage-capture-render = { git = "https://github.com/jasonswrench-beep/openstage-core", tag = "capture-v0.1.0" }
-# Windows Graphics Capture (the display frames behind the frame ring), reached through its Platform and FrameSource traits. The
-# hooks and the field reading are Express's own, so that no typed character ever leaves the keyboard hook (spec 8.4).
-openstage-capture-windows = { git = "https://github.com/jasonswrench-beep/openstage-core", tag = "capture-v0.1.0" }
+openstage-capture-project = { git = "https://github.com/jasonswrench-beep/openstage-core", tag = "capture-v0.2.0" }
+openstage-capture-render = { git = "https://github.com/jasonswrench-beep/openstage-core", tag = "capture-v0.2.0" }
+# Windows Graphics Capture on Windows and ScreenCaptureKit on a Mac (the display frames behind the frame ring), reached through its
+# Platform and FrameSource traits. The hooks or event tap and the field reading are Express's own, so that no typed character ever
+# leaves the keyboard hook or tap (spec 8.4).
+openstage-capture-windows = { git = "https://github.com/jasonswrench-beep/openstage-core", tag = "capture-v0.2.0" }
 
 # Pictures are big, so tests that draw and export them run far faster with a little optimisation.
 [profile.dev]

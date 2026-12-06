@@ -40,8 +40,15 @@ The window (milestone M5) is drawn with egui and eframe, with AccessKit for scre
 
 Segoe UI, Tahoma and Arial
   Not part of this program and not redistributed. The window reads Segoe UI from the computer's own
-  fonts folder when it starts (Tahoma, then Arial, if there is none), and never copies it. Roboto, above,
-  is the font used when none of them can be read.
+  fonts folder when it starts (Tahoma, then Arial, if there is none), and never copies it. On a Mac it
+  reads Arial from the Mac's own fonts folder (/System/Library/Fonts/Supplemental) in the same way.
+  Roboto, above, is the font used when none of them can be read.
+
+Apple's frameworks (the Mac version)
+  Not part of this program and not redistributed. On a Mac the program calls the frameworks the Mac
+  already has (AppKit, Foundation, Core Graphics, ScreenCaptureKit, Core Text, the accessibility API,
+  Carbon's hotkey calls and NSURLSession) through the objc2 family of crates, which are Zlib, Apache-2.0
+  or MIT and are listed in THIRD-PARTY.md with the other crates the Mac version is built from.
 
 The application icon (assets/icon) was made for this project and supplied by Jason S. Wrench.
 

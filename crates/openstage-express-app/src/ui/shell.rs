@@ -258,13 +258,14 @@ pub fn top_bar(ui: &mut Ui, view: &TopBarView) -> Option<Command> {
             }
             let gap = (ui.available_width() - right_width - ui.spacing().item_spacing.x - 2.0).max(0.0);
             ui.add_space(gap);
-            let search = BarButton { command: Command::SearchCommands, words: k("Search"), primary: false, enabled: true };
+            let search =
+                BarButton { command: Command::SearchCommands, words: k("Search"), primary: false, enabled: true };
             let response = bar_button(ui, &search, compact_buttons);
             let first = response.rect.min.x;
             let mut last = response.rect.max.x;
             ui.ctx().accesskit_node_builder(response.id, |node| {
                 node.set_label(tr("Search for a command"));
-                node.set_keyboard_shortcut("Ctrl+K".to_string());
+                node.set_keyboard_shortcut(commands::keys_here("Ctrl+K"));
                 node.set_has_popup(accesskit::HasPopup::Dialog);
             });
             if response.clicked() {
@@ -312,7 +313,13 @@ pub fn page_frame(ui: &Ui) -> egui::Frame {
 }
 
 /// The top of a screen under the menus (Settings, Export, the Trash...): a way back and the screen's first heading, on a white strip.
-pub fn screen_header(ui: &mut Ui, id: &str, back: impl AsRef<str>, title: impl AsRef<str>, back_first_focus: bool) -> bool {
+pub fn screen_header(
+    ui: &mut Ui,
+    id: &str,
+    back: impl AsRef<str>,
+    title: impl AsRef<str>,
+    back_first_focus: bool,
+) -> bool {
     let back = back.as_ref();
     let title = title.as_ref();
     let p = palette(ui);
@@ -410,7 +417,13 @@ pub fn section(
 
 /// A dialog of the suite's: a white panel with rounded corners over a darker window, its title, a Close button in its corner that
 /// does what Escape does, and its content. Returns what `add` returned, and whether it should close.
-pub fn dialog<R>(ctx: &egui::Context, id: &str, title: impl AsRef<str>, width: f32, add: impl FnOnce(&mut Ui) -> R) -> (R, bool) {
+pub fn dialog<R>(
+    ctx: &egui::Context,
+    id: &str,
+    title: impl AsRef<str>,
+    width: f32,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> (R, bool) {
     let title = title.as_ref();
     let p = super::theme::palette(ctx.theme());
     let screen = ctx.content_rect();
@@ -695,7 +708,7 @@ pub fn keyboard_keys(ctx: &egui::Context, hotkeys: &str) -> bool {
             k("Rename and questions"),
             &[("Enter", k("Save the name typed")), ("Escape", k("Cancel, or keep (say no to the question)"))],
         ),
-        (k("Capturing (anywhere in Windows)"), &[]),
+        (commands::on_this_system(k("Capturing (anywhere in Windows)"), k("Capturing (anywhere on the Mac)")), &[]),
     ];
     let (_, close) = dialog(ctx, "keyboard-keys", tr("Keyboard keys"), 720.0, |ui| {
         let p = palette(ui);
@@ -704,7 +717,8 @@ pub fn keyboard_keys(ctx: &egui::Context, hotkeys: &str) -> bool {
                 widgets::subheading(ui, tr(title));
                 if rows.is_empty() {
                     ui.label(
-                        RichText::new(if hotkeys.is_empty() { tr("No hotkeys are set.") } else { hotkeys.to_string() }).color(p.text),
+                        RichText::new(if hotkeys.is_empty() { tr("No hotkeys are set.") } else { hotkeys.to_string() })
+                            .color(p.text),
                     );
                     ui.label(
                         RichText::new(tr("Change them in Tools > Settings, under Hotkeys.")).size(13.5).color(p.muted),
@@ -717,7 +731,7 @@ pub fn keyboard_keys(ctx: &egui::Context, hotkeys: &str) -> bool {
                     .striped(false)
                     .show(ui, |ui| {
                         for (keys, what) in rows.iter() {
-                            ui.label(RichText::new(*keys).family(bold_family()).color(p.text));
+                            ui.label(RichText::new(commands::keys_here(keys)).family(bold_family()).color(p.text));
                             ui.label(RichText::new(tr(what)).color(p.text));
                             ui.end_row();
                         }

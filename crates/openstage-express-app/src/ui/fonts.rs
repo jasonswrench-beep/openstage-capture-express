@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The window's fonts (spec section 6.3). The library's own bundled fonts are switched off, so the program names its own:
 //!
-//! * Segoe UI, read from the computer's own fonts folder when the program starts. It is never copied or shipped.
-//! * Tahoma, then Arial, if there is no Segoe UI.
+//! * On Windows, Segoe UI, read from the computer's own fonts folder when the program starts, then Tahoma, then Arial. On a Mac,
+//!   Arial from the Mac's own fonts (`/System/Library/Fonts/Supplemental`), which every Mac has. None is ever copied or shipped.
 //! * Roboto (Apache-2.0, bundled in the export crate) as the last choice and as the fallback for letters the first font lacks,
 //!   so the window still draws on a computer with none of the others.
 //!
@@ -20,8 +20,16 @@ pub fn bold_family() -> FontFamily {
 }
 
 /// Font files to look for, best first, in a Windows fonts folder.
-const REGULAR_FILES: [&str; 3] = ["segoeui.ttf", "tahoma.ttf", "arial.ttf"];
-const BOLD_FILES: [&str; 3] = ["segoeuib.ttf", "tahomabd.ttf", "arialbd.ttf"];
+#[cfg(not(target_os = "macos"))]
+const REGULAR_FILES: &[&str] = &["segoeui.ttf", "tahoma.ttf", "arial.ttf"];
+#[cfg(not(target_os = "macos"))]
+const BOLD_FILES: &[&str] = &["segoeuib.ttf", "tahomabd.ttf", "arialbd.ttf"];
+
+/// Font files to look for in the Mac's fonts folder.
+#[cfg(target_os = "macos")]
+const REGULAR_FILES: &[&str] = &["Arial.ttf"];
+#[cfg(target_os = "macos")]
+const BOLD_FILES: &[&str] = &["Arial Bold.ttf"];
 
 /// Which fonts were found, for the About box and for the tests.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,9 +40,16 @@ pub struct FontChoice {
 }
 
 /// The computer's own fonts folder: `%WINDIR%\Fonts`, or `C:\Windows\Fonts` if that is not set.
+#[cfg(not(target_os = "macos"))]
 pub fn system_fonts_folder() -> PathBuf {
     let windows = std::env::var_os("WINDIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
     windows.join("Fonts")
+}
+
+/// The Mac's fonts folder that has Arial.
+#[cfg(target_os = "macos")]
+pub fn system_fonts_folder() -> PathBuf {
+    PathBuf::from("/System/Library/Fonts/Supplemental")
 }
 
 fn first_readable(folder: &Path, names: &[&str]) -> Option<(String, Vec<u8>)> {
@@ -48,8 +63,8 @@ fn first_readable(folder: &Path, names: &[&str]) -> Option<(String, Vec<u8>)> {
 
 /// The font set for the window, looking in `folder` for the computer's fonts.
 pub fn definitions_from(folder: &Path) -> (FontDefinitions, FontChoice) {
-    let regular = first_readable(folder, &REGULAR_FILES);
-    let bold = first_readable(folder, &BOLD_FILES);
+    let regular = first_readable(folder, REGULAR_FILES);
+    let bold = first_readable(folder, BOLD_FILES);
     let choice =
         FontChoice { regular: regular.as_ref().map(|(n, _)| n.clone()), bold: bold.as_ref().map(|(n, _)| n.clone()) };
 

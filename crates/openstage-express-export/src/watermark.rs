@@ -241,7 +241,11 @@ mod tests {
         assert_eq!(at(25), [10, 20, 30, 64]);
         assert_eq!(at(1), [10, 20, 30, 3]);
         let clear = Picture::new(1, 1, vec![1, 2, 3, 0]);
-        assert_eq!(Watermark { opacity_percent: 50, ..mark(clear, Place::TopLeft) }.faded().bgra, [1, 2, 3, 0], "clear stays clear");
+        assert_eq!(
+            Watermark { opacity_percent: 50, ..mark(clear, Place::TopLeft) }.faded().bgra,
+            [1, 2, 3, 0],
+            "clear stays clear"
+        );
     }
 
     #[test]

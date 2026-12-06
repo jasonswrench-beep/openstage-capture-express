@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The drawing of words on marks: a text mark's words and the number in a step badge, in the editor's picture and in every export.
 //!
-//! On Windows these are drawn with Windows' own text drawing, so the letters are real letters in the computer's fonts. On any other
-//! computer the plain renderer is used, which draws each letter as a block. (Tests of the export crate and of the drawing itself pass
+//! On Windows these are drawn with Windows' own text drawing (DirectWrite), and on a Mac with the Mac's (Core Text), both from the
+//! shared core, so the letters are real letters in the computer's fonts. On any other computer the plain renderer is used, which draws each letter as a block. (Tests of the export crate and of the drawing itself pass
 //! the plain renderer on purpose, so that their pictures are the same everywhere; the program itself never does.)
 
 use openstage_capture_render::TextRenderer;
 
 /// The renderer the program draws marks with.
-#[cfg(windows)]
+#[cfg(capture_os)]
 pub fn renderer() -> &'static dyn TextRenderer {
-    &openstage_express_windows::WindowsText
+    &crate::os::SystemText
 }
 
 /// The renderer the program draws marks with.
-#[cfg(not(windows))]
+#[cfg(not(capture_os))]
 pub fn renderer() -> &'static dyn TextRenderer {
     &openstage_capture_render::BlockText
 }
 
-#[cfg(all(test, windows))]
+#[cfg(all(test, capture_os))]
 mod tests {
     use super::*;
     use openstage_capture_project::EditAlign;
@@ -42,9 +42,9 @@ mod tests {
     }
 
     #[test]
-    fn the_program_draws_the_words_on_marks_with_windows_text_and_not_with_blocks() {
+    fn the_program_draws_the_words_on_marks_with_the_systems_text_and_not_with_blocks() {
         let program = drawn(renderer());
-        assert_eq!(program, drawn(&openstage_express_windows::WindowsText), "it is Windows' text drawing");
+        assert_eq!(program, drawn(&crate::os::SystemText), "it is the system's text drawing");
         assert_ne!(program, drawn(&BlockText), "it is not the block letters");
     }
 }

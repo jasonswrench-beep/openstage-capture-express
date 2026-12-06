@@ -11,7 +11,8 @@ static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Whether a path is a link, a junction or any other reparse point, which Express never follows inside a guide folder or the
 /// guides folder: one could lead a move, a rename or an emptied trash to files elsewhere (the security review of 2026-11-13).
-/// A path that cannot be looked at is not a link.
+/// A path that cannot be looked at is not a link. On a Mac (and any system but Windows) a symbolic link is the only such kind, and
+/// `is_symlink` is the whole check; a Finder alias is an ordinary file, which nothing follows.
 pub fn is_link(path: &Path) -> bool {
     match fs::symlink_metadata(path) {
         Ok(meta) => meta.file_type().is_symlink() || is_reparse_point(&meta),
@@ -190,7 +191,9 @@ mod tests {
 
     #[test]
     fn a_network_path_is_told_from_a_folder_on_this_computer() {
-        for network in [r"\\server\share\Guides", r"\\?\UNC\server\share", r"\\?\C:\Guides", r"\\.\pipe\x", "//server/share"] {
+        for network in
+            [r"\\server\share\Guides", r"\\?\UNC\server\share", r"\\?\C:\Guides", r"\\.\pipe\x", "//server/share"]
+        {
             assert!(is_network_path(Path::new(network)), "{network}");
         }
         for local in [r"C:\Users\you\Documents", r"Z:\Guides", r"D:\", "relative\\folder", ""] {

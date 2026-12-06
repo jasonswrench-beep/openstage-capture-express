@@ -23,7 +23,7 @@ use super::icon::{self, UiIcon};
 use super::menubar::{self, Entry, Line};
 use super::shell;
 use super::widgets::{self, palette, Status};
-use crate::i18n::{tr, tt};
+use crate::i18n::{k, tr, tt};
 
 /// Whether the person left the editor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -197,7 +197,11 @@ fn keys(ctx: &egui::Context, state: &mut EditorState, status: &mut Status) {
             i.consume_key(Modifiers::ALT, Key::ArrowDown),
             i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::ArrowUp),
             i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::ArrowDown),
-            i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Delete),
+            // The key a Mac keyboard marks "delete" is Backspace to egui; on a Mac it deletes too, as in the Finder.
+            i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Delete)
+                || (cfg!(target_os = "macos")
+                    && !typing
+                    && i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backspace)),
             i.consume_key(Modifiers::NONE, Key::F2),
         )
     });
@@ -348,12 +352,17 @@ fn steps_list(
     ui.add_space(4.0);
     // Only when there is something deleted, so a guide that has lost nothing has no extra control to stop at.
     let deleted = state.deleted_count();
-    if deleted > 0 && widgets::icon_button(ui, UiIcon::ArchiveRestore, tt(format!("Deleted steps ({deleted})"))).clicked()
+    if deleted > 0
+        && widgets::icon_button(ui, UiIcon::ArchiveRestore, tt(format!("Deleted steps ({deleted})"))).clicked()
     {
         *to_deleted = true;
     }
     if rows.len() > 1 {
-        ui.label(RichText::new(tr("Ctrl+click or Shift+click chooses several.")).size(13.5).color(palette(ui).muted));
+        let words = super::commands::on_this_system(
+            k("Ctrl+click or Shift+click chooses several."),
+            k("Cmd+click or Shift+click chooses several."),
+        );
+        ui.label(RichText::new(tr(words)).size(13.5).color(palette(ui).muted));
     }
 }
 
@@ -595,8 +604,10 @@ fn marks_panel(ui: &mut egui::Ui, state: &mut EditorState, status: &mut Status, 
                     .color(p.muted),
             );
             ui.horizontal_wrapped(|ui| {
-                let off =
-                    ui.add(egui::RadioButton::new(state.drawing_tool().is_none(), tr("Do not draw (pick and move marks)")));
+                let off = ui.add(egui::RadioButton::new(
+                    state.drawing_tool().is_none(),
+                    tr("Do not draw (pick and move marks)"),
+                ));
                 widgets::ring(ui, &off);
                 if off.clicked() {
                     status.say_opt(state.choose_drawing_tool(None));
@@ -638,7 +649,8 @@ fn marks_panel(ui: &mut egui::Ui, state: &mut EditorState, status: &mut Status, 
             (
                 i.consume_key(Modifiers::NONE, Key::ArrowUp),
                 i.consume_key(Modifiers::NONE, Key::ArrowDown),
-                i.consume_key(Modifiers::NONE, Key::Delete),
+                i.consume_key(Modifiers::NONE, Key::Delete)
+                    || (cfg!(target_os = "macos") && i.consume_key(Modifiers::NONE, Key::Backspace)),
             )
         });
         let target = if up {

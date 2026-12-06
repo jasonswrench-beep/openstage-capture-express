@@ -1,6 +1,6 @@
 [package]
 name = "openstage-express-app"
-description = "The program openstage-capture-express.exe: the window, the capture bar and the editor."
+description = "The program openstage-capture-express (.exe on Windows; inside OpenStage Capture Express.app on a Mac): the window, the capture bar and the editor."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -31,6 +31,9 @@ eframe = { version = "0.37.0", default-features = false, features = ["accesskit"
 
 [target.'cfg(windows)'.dependencies]
 openstage-express-windows = { path = "../openstage-express-windows" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+openstage-express-mac = { path = "../openstage-express-mac" }
 
 [dev-dependencies]
 openstage-capture-project.workspace = true

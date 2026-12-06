@@ -493,6 +493,19 @@ libraries, after asking (`cargo-run.bat`). A change to the capture code is made 
 change the tag in all three lines of `Cargo.toml`, build, run `TEST EXPRESS.bat`, and name the tag in the release notes. Choose a
 folder that OneDrive does not sync, and extract each new copy into a new, empty folder.
 
+## The Mac version (6 December 2026, not yet run on a Mac)
+
+Express now builds for Apple-silicon Macs (`aarch64-apple-darwin`, macOS 13 or later). The program and its window are the same; what
+Windows did is done by `crates/openstage-express-mac` with the Mac's own frameworks: pictures of the screen through the shared core's
+ScreenCaptureKit capture, clicks and keys through a listen-only event tap, the hotkeys through Carbon's `RegisterEventHotKey`, field names
+and password detection through the Accessibility API, sounds through NSSound, the folder dialog through NSOpenPanel and the update check
+through NSURLSession. The app crate picks the system's crate through `src/os.rs`. Keys are written the Mac's way (Shift+Cmd+F7, Cmd+K),
+the settings are kept in `~/Library/Application Support/OpenStage Capture Express/settings.json`, and Arial is read from macOS's own
+fonts. The PDF export is not in the Mac version yet (it says so and offers Word). It needs Screen Recording, Accessibility and Input
+Monitoring, which `openstage-capture-express check-computer` reports. **Nothing has been run on a Mac yet**: it was checked with
+`cargo check` and `cargo clippy --target aarch64-apple-darwin` on Windows; what only a Mac can confirm is in `TESTING-TODO.md`. The
+bundle (`OpenStage Capture Express.app`) is built by the scripts in `tools/mac`.
+
 ## How the pieces fit
 
 ```
@@ -502,6 +515,8 @@ crates/
                                 writer); a made-up demo guide; the Roboto font files for the PDF (fonts/)
   openstage-express-windows/    Windows only: the PDF engine (WebView2); the mouse and keyboard hooks, UI Automation, pictures of the
                                 screen, hotkeys and the capture run that ties them together; the test window and synthetic input
+  openstage-express-mac/        the Mac only: the same jobs with the Mac's frameworks (event tap, Carbon hotkeys, Accessibility,
+                                ScreenCaptureKit through the core, NSSound, NSOpenPanel, NSURLSession), permissions and system facts
   openstage-express-app/        the program openstage-capture-express.exe (a window program) and the console build the scripts run: the egui window (Home, the capture bar and the editor, in src/ui,
                                 in the OpenStage suite's look: the navy bar, the menus and the command search),
                                 the capture bar and the saving of captured steps, the computer check, the click test,

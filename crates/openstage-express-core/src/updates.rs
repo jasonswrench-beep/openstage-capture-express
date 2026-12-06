@@ -62,7 +62,8 @@ pub fn version_key(text: &str) -> Option<(u64, u64, u64, u8, u64)> {
         Some((m, p)) => (m, Some(p)),
         None => (text, None),
     };
-    let number = |n: &str| if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) { None } else { n.parse::<u64>().ok() };
+    let number =
+        |n: &str| if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) { None } else { n.parse::<u64>().ok() };
     let mut nums = main.split('.').map(number);
     let (a, b, c) = (nums.next()??, nums.next()??, nums.next()??);
     if nums.next().is_some() {
@@ -114,7 +115,9 @@ pub fn is_release_page(url: &str) -> bool {
 /// The answer, from the release this copy is and the text of GitHub's list.
 pub fn answer(installed: &str, releases_json: &str) -> UpdateAnswer {
     let Ok(serde_json::Value::Array(list)) = serde_json::from_str::<serde_json::Value>(releases_json) else {
-        return UpdateAnswer::error("The list of releases could not be read. Try again later, or look at the releases page.");
+        return UpdateAnswer::error(
+            "The list of releases could not be read. Try again later, or look at the releases page.",
+        );
     };
     let newest = list
         .iter()
@@ -177,13 +180,32 @@ mod tests {
 
     #[test]
     fn versions_sort_with_pre_releases_before_the_final_one() {
-        let order =
-            ["0.1.0-alpha.1", "0.1.0-alpha.2", "0.1.0-alpha.10", "0.1.0-beta.1", "0.1.0-rc.1", "0.1.0", "0.1.1-alpha.1", "0.2.0", "1.0.0"];
+        let order = [
+            "0.1.0-alpha.1",
+            "0.1.0-alpha.2",
+            "0.1.0-alpha.10",
+            "0.1.0-beta.1",
+            "0.1.0-rc.1",
+            "0.1.0",
+            "0.1.1-alpha.1",
+            "0.2.0",
+            "1.0.0",
+        ];
         for pair in order.windows(2) {
             assert!(version_key(pair[0]).unwrap() < version_key(pair[1]).unwrap(), "{} < {}", pair[0], pair[1]);
         }
         assert_eq!(version_key("v0.1.0-alpha.4"), version_key("0.1.0-alpha.4"));
-        for bad in ["", "0.1", "0.1.0.1", "0.1.0-gamma.1", "0.1.0-alpha", "0.1.0-alpha.x", "x.1.0", "0.1.0-alpha.1.2", "0.1.0-alpha.+1"] {
+        for bad in [
+            "",
+            "0.1",
+            "0.1.0.1",
+            "0.1.0-gamma.1",
+            "0.1.0-alpha",
+            "0.1.0-alpha.x",
+            "x.1.0",
+            "0.1.0-alpha.1.2",
+            "0.1.0-alpha.+1",
+        ] {
             assert_eq!(version_key(bad), None, "{bad}");
         }
     }

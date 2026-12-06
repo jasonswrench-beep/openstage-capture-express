@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //! What a capture takes pictures of (spec C3): the whole screen, one window, or an area drawn on a display. This is the person's
-//! choice, in words and numbers; turning it into a capture is in `capture_win.rs`.
+//! choice, in words and numbers; turning it into a capture is in `capture_os.rs`.
 
 use serde::{Deserialize, Serialize};
 

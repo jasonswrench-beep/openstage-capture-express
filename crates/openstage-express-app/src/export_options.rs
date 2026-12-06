@@ -4,6 +4,7 @@
 //! kept in the settings (`exportOptions`) and in an export template (`export_templates.rs`), and turned into the export crate's own
 //! option types only when an export is made, so a number that is out of range or a word this program does not know never reaches it.
 
+use crate::i18n::k;
 use openstage_capture_render::Picture;
 use openstage_express_export::docx::{self, DocxOptions};
 use openstage_express_export::gif::{GifOptions, ALLOWED_SECONDS};
@@ -11,7 +12,6 @@ use openstage_express_export::pdf::{self, Orientation, PageSize, PdfOptions};
 use openstage_express_export::picture::decode_png;
 use openstage_express_export::pptx::{LogoPicture, PptxOptions};
 use openstage_express_export::watermark::{Place, Watermark};
-use crate::i18n::k;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 

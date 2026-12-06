@@ -24,13 +24,15 @@ pub fn markdown_text(plan: &Plan) -> String {
             let description = markdown_to_markdown(&step.description).join("\n\n");
             if !description.is_empty() {
                 quote.push(">".to_string());
-                quote.extend(description.lines().map(|l| {
-                    if l.is_empty() {
-                        ">".to_string()
-                    } else {
-                        format!("> {l}")
-                    }
-                }));
+                quote.extend(description.lines().map(
+                    |l| {
+                        if l.is_empty() {
+                            ">".to_string()
+                        } else {
+                            format!("> {l}")
+                        }
+                    },
+                ));
             }
             blocks.push(quote.join("\n"));
             continue;
@@ -181,7 +183,10 @@ Check your details, then submit. The student's name is hidden in this guide.
             let line = text[at..].lines().next().unwrap_or("");
             assert!(escaped || line.contains("](images/"), "a picture link got through: {line}");
         }
-        assert!(text.contains(r"\![seen](https://evil.example/track.png)"), "a link to the page, never a picture: {text}");
+        assert!(
+            text.contains(r"\![seen](https://evil.example/track.png)"),
+            "a link to the page, never a picture: {text}"
+        );
         assert!(text.contains(r"\[click\](javascript:alert(1))"), "{text}");
         for (at, _) in text.match_indices("](javascript") {
             assert!(text[..at].ends_with('\\'), "a script link got through: {text}");

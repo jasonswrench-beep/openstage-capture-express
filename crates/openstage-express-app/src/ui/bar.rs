@@ -8,8 +8,8 @@ use eframe::egui::{self, RichText};
 
 use super::icon::UiIcon;
 use super::widgets::{self, palette};
-use crate::target::TargetKind;
 use crate::i18n::{tr, tt};
+use crate::target::TargetKind;
 
 /// What the bar is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

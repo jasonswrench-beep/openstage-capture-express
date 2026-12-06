@@ -687,7 +687,12 @@ mod tests {
         let mut doc = Document::new(Guide::new("g", "Guide", "en", "t"));
         let mut pictures = MemoryPictures::default();
         pictures.0.insert("images/step-0001.png".to_string(), Picture::solid(1024, 768, Rgb(40, 80, 120)));
-        doc.add_step(StepDraft::with_picture("A", StepImage::new("images/step-0001.png", 1024, 768)), Position::End, "t").unwrap();
+        doc.add_step(
+            StepDraft::with_picture("A", StepImage::new("images/step-0001.png", 1024, 768)),
+            Position::End,
+            "t",
+        )
+        .unwrap();
         (doc, pictures)
     }
 
@@ -719,7 +724,13 @@ mod tests {
         let mut pictures = MemoryPictures::default();
         pictures.0.insert("images/step-0001.png".to_string(), Picture::solid(64, 16_384, Rgb(40, 80, 120)));
         let mut draft = StepDraft::with_picture("Thin", StepImage::new("images/step-0001.png", 64, 16_384));
-        draft.focus = Some(openstage_express_core::model::Rect { x: 0, y: 0, width: 8, height: 16_384, extra: Default::default() });
+        draft.focus = Some(openstage_express_core::model::Rect {
+            x: 0,
+            y: 0,
+            width: 8,
+            height: 16_384,
+            extra: Default::default(),
+        });
         doc.add_step(draft, Position::End, "t").unwrap();
         let options = ExportOptions { image_width: 1920, ..ExportOptions::default() };
         let p = plan(&doc.guide, &pictures, &BlockText, &options);

@@ -736,7 +736,8 @@ mod tests {
     #[test]
     fn a_password_field_never_makes_a_step_with_text() {
         let mut e = engine();
-        let mut field = Field(FocusedField { name: "Password".into(), role: "edit".into(), text: FieldText::Password, id: None });
+        let mut field =
+            Field(FocusedField { name: "Password".into(), role: "edit".into(), text: FieldText::Password, id: None });
         e.push_frame(100, picture(1));
         let field_click = Input::Click {
             at: 200,
@@ -759,8 +760,7 @@ mod tests {
 
     #[test]
     fn the_capture_mode_still_applies() {
-        let settings =
-            Settings { mode: crate::builder::CaptureMode::OnClickWithKey(ModKey::Ctrl), ..reading() };
+        let settings = Settings { mode: crate::builder::CaptureMode::OnClickWithKey(ModKey::Ctrl), ..reading() };
         let mut e = CaptureEngine::new(settings, RING_BYTES);
         let mut field = no_field();
         e.push_frame(10, picture(1));

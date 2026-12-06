@@ -785,7 +785,10 @@ mod tests {
         let heights = attributes(&cover, "a:ext", "cy");
         assert!(heights.iter().any(|h| h == "330000"), "as tall as the room allows: {heights:?}");
         let widths: Vec<i64> = attributes(&cover, "a:ext", "cx").iter().filter_map(|w| w.parse().ok()).collect();
-        assert!(widths.iter().any(|w| (1_090_000..=1_110_000).contains(w)), "400 by 120 shrunk to 330000 tall: {widths:?}");
+        assert!(
+            widths.iter().any(|w| (1_090_000..=1_110_000).contains(w)),
+            "400 by 120 shrunk to 330000 tall: {widths:?}"
+        );
         for name in z.names.iter().filter(|n| n.ends_with(".xml") || n.ends_with(".rels")) {
             well_formed(name, &z.text(name));
         }

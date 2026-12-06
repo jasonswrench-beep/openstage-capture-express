@@ -104,7 +104,9 @@ pub fn decode_png(bytes: &[u8]) -> Result<Picture, String> {
     }
     // Its size is looked at before anything is made for it (the security review of 2026-11-13).
     if width as u64 * height as u64 > openstage_express_core::render::MAX_PICTURE_PIXELS {
-        return Err(format!("The picture is {width} by {height} pixels, which is more than a picture of a screen can be."));
+        return Err(format!(
+            "The picture is {width} by {height} pixels, which is more than a picture of a screen can be."
+        ));
     }
     let too_big = || "There is not enough memory to read the picture.".to_string();
     let mut buffer: Vec<u8> = Vec::new();
@@ -185,7 +187,10 @@ mod tests {
     #[test]
     fn a_png_that_says_it_is_16384_by_16384_is_refused_from_its_header() {
         let error = decode_png(&header_only_png(16_384, 16_384)).unwrap_err();
-        assert!(error.contains("16384 by 16384") && error.contains("more than a picture of a screen can be"), "{error}");
+        assert!(
+            error.contains("16384 by 16384") && error.contains("more than a picture of a screen can be"),
+            "{error}"
+        );
     }
     use openstage_capture_render::{PixelRect, Rgb};
 

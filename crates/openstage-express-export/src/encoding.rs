@@ -258,9 +258,11 @@ fn inlines_to_markdown(inlines: &[Inline]) -> String {
             Inline::Text(text) => out.push_str(&markdown_escape(text).replace('!', "\\!")),
             Inline::Strong(inner) => out.push_str(&format!("**{}**", inlines_to_markdown(inner))),
             Inline::Emphasis(inner) => out.push_str(&format!("*{}*", inlines_to_markdown(inner))),
-            Inline::Link { url, label } => {
-                out.push_str(&format!("[{}]({})", inlines_to_markdown(label), url.replace('(', "%28").replace(')', "%29")))
-            }
+            Inline::Link { url, label } => out.push_str(&format!(
+                "[{}]({})",
+                inlines_to_markdown(label),
+                url.replace('(', "%28").replace(')', "%29")
+            )),
         }
     }
     out
@@ -273,11 +275,19 @@ pub fn markdown_to_markdown(text: &str) -> Vec<String> {
     parse_markdown(text)
         .into_iter()
         .map(|block| match block {
-            Block::Paragraph(lines) => lines.iter().map(|line| inlines_to_markdown(line)).collect::<Vec<_>>().join("  \n"),
+            Block::Paragraph(lines) => {
+                lines.iter().map(|line| inlines_to_markdown(line)).collect::<Vec<_>>().join("  \n")
+            }
             Block::List { numbered, items } => items
                 .iter()
                 .enumerate()
-                .map(|(n, item)| if numbered { format!("{}. {}", n + 1, inlines_to_markdown(item)) } else { format!("- {}", inlines_to_markdown(item)) })
+                .map(|(n, item)| {
+                    if numbered {
+                        format!("{}. {}", n + 1, inlines_to_markdown(item))
+                    } else {
+                        format!("- {}", inlines_to_markdown(item))
+                    }
+                })
                 .collect::<Vec<_>>()
                 .join("\n"),
         })
@@ -338,7 +348,10 @@ mod tests {
         let html = markdown_to_html(&long);
         assert!(!html.contains("<strong>") && html.contains("**end**"));
         // Just under the line it is still formatted.
-        assert_eq!(parse_markdown("**bold**"), vec![Block::Paragraph(vec![vec![Inline::Strong(vec![Inline::Text("bold".into())])]])]);
+        assert_eq!(
+            parse_markdown("**bold**"),
+            vec![Block::Paragraph(vec![vec![Inline::Strong(vec![Inline::Text("bold".into())])]])]
+        );
     }
 
     /// The same worst case, just under the line: the formatted reading is still quick at the largest size it is ever given.

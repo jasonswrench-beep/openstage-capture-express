@@ -62,7 +62,11 @@ pub fn show(ui: &mut egui::Ui, settings: &mut AppSettings, view: &WelcomeView) -
             widgets::card_frame(ui).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 widgets::subheading(ui, tr("Language of the program"));
-                ui.label(RichText::new(tr("The words on the buttons and in the menus. The language Windows uses is chosen to begin with.")).color(p.muted));
+                let words = super::commands::on_this_system(
+                    k("The words on the buttons and in the menus. The language Windows uses is chosen to begin with."),
+                    k("The words on the buttons and in the menus. The language the Mac uses is chosen to begin with."),
+                );
+                ui.label(RichText::new(tr(words)).color(p.muted));
                 ui.horizontal_wrapped(|ui| {
                     for lang in Lang::ALL {
                         let r = ui.radio_value(&mut settings.interface_language, lang, lang.own_name());
@@ -78,7 +82,7 @@ pub fn show(ui: &mut egui::Ui, settings: &mut AppSettings, view: &WelcomeView) -
                 widgets::subheading(ui, tr("Colours"));
                 ui.horizontal_wrapped(|ui| {
                     for (value, words) in [
-                        (Appearance::System, k("Follow Windows")),
+                        (Appearance::System, super::commands::on_this_system(k("Follow Windows"), k("Follow the Mac"))),
                         (Appearance::Light, k("Light")),
                         (Appearance::Dark, k("Dark")),
                     ] {
@@ -107,7 +111,11 @@ pub fn show(ui: &mut egui::Ui, settings: &mut AppSettings, view: &WelcomeView) -
                 } else {
                     ui.label(RichText::new(&view.hotkeys).color(p.text));
                 }
-                ui.label(RichText::new(tr("You can change them in Tools > Settings. Ctrl+K finds any command by its name.")).color(p.muted));
+                let words = super::commands::on_this_system(
+                    k("You can change them in Tools > Settings. Ctrl+K finds any command by its name."),
+                    k("You can change them in Tools > Settings. Cmd+K finds any command by its name."),
+                );
+                ui.label(RichText::new(tr(words)).color(p.muted));
             });
             ui.add_space(12.0);
             ui.horizontal_wrapped(|ui| {

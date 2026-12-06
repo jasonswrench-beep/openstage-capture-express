@@ -18,7 +18,7 @@ const UNDER_DOCUMENTS: [&str; 2] = ["OpenStage Express", "Guides"];
 pub const FOLDER_VARIABLE: &str = "EXPRESS_GUIDES_FOLDER";
 
 /// Where guides are kept: the folder named by `EXPRESS_GUIDES_FOLDER`, else `Documents\OpenStage Express\Guides`, with Documents
-/// being wherever Windows has put it.
+/// being wherever the system has put it (Windows may move it into OneDrive; on a Mac it is `~/Documents`).
 pub fn default_folder() -> PathBuf {
     // A folder on another computer is not used (`fsutil::is_network_path`): the usual place is used instead.
     if let Some(chosen) = std::env::var_os(FOLDER_VARIABLE).filter(|v| !v.is_empty()) {
@@ -26,9 +26,9 @@ pub fn default_folder() -> PathBuf {
             return PathBuf::from(chosen);
         }
     }
-    #[cfg(windows)]
-    let documents = openstage_express_windows::system::documents_folder();
-    #[cfg(not(windows))]
+    #[cfg(capture_os)]
+    let documents = crate::os::system::documents_folder();
+    #[cfg(not(capture_os))]
     let documents = std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"));
     in_documents(documents.unwrap_or_else(|| PathBuf::from(".")))
 }
@@ -36,7 +36,9 @@ pub fn default_folder() -> PathBuf {
 /// The guides folder to use: the one named by `EXPRESS_GUIDES_FOLDER` if that is set, else the one in the settings, else the usual
 /// place.
 pub fn guides_folder(from_settings: Option<PathBuf>) -> PathBuf {
-    if std::env::var_os(FOLDER_VARIABLE).is_some_and(|v| !v.is_empty() && !openstage_express_core::fsutil::is_network_path(Path::new(&v))) {
+    if std::env::var_os(FOLDER_VARIABLE)
+        .is_some_and(|v| !v.is_empty() && !openstage_express_core::fsutil::is_network_path(Path::new(&v)))
+    {
         return default_folder();
     }
     from_settings.unwrap_or_else(default_folder)

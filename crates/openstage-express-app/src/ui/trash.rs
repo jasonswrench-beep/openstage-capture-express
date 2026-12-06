@@ -36,9 +36,9 @@ pub fn show(ui: &mut egui::Ui, state: &TrashState) -> TrashAction {
     egui::CentralPanel::default().frame(super::shell::page_frame(ui)).show(ui, |ui| {
         let p = palette(ui);
         ui.label(
-            RichText::new(
-                tr("Guides you delete are moved here, not erased. They stay until you delete them yourself in Explorer."),
-            )
+            RichText::new(tr(
+                "Guides you delete are moved here, not erased. They stay until you delete them yourself in Explorer.",
+            ))
             .color(p.muted),
         );
         if widgets::button(ui, tr("Show the Trash folder")).clicked() {

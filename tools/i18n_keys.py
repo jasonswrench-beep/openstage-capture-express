@@ -28,7 +28,7 @@ spec.loader.exec_module(wrap)
 LIT = wrap.LIT
 # The files whose sentences reach the status line or the screen without going through tr().
 STATUS_FILES = ["ui/app.rs", "ui/editor_state.rs", "ui/capture.rs", "library.rs", "export_run.rs", "guide_writer.rs", "target.rs",
-                "settings.rs", "export_options.rs", "export_templates.rs", "capture_win.rs", "ui/mod.rs"]
+                "settings.rs", "export_options.rs", "export_templates.rs", "capture_os.rs", "ui/mod.rs"]
 MARK = re.compile(r"\b(?:trf?|k)\(\s*(" + LIT + r")", re.S)
 TT = re.compile(r"\btt\(\s*format!\(\s*(" + LIT + r")", re.S)
 ANY = re.compile(LIT, re.S)

@@ -56,7 +56,8 @@ fn run_at(out: &Path, now_iso: &str, pdf: Option<&dyn PdfRenderer>) -> Result<St
     writeln!(
         report,
         "\nThe words inside the made-up screenshots are drawn as plain blocks, because the screenshots are made up. The words on \
-         marks and the numbers on step badges are drawn with Windows' own fonts."
+         marks and the numbers on step badges are drawn with {} own fonts.",
+        if cfg!(target_os = "macos") { "the Mac's" } else { "Windows'" }
     )
     .ok();
     Ok(report)
@@ -109,7 +110,8 @@ mod tests {
     fn without_a_pdf_engine_the_demo_says_so_and_still_makes_everything_else() {
         let dir = tempfile::tempdir().unwrap();
         let report = run_at(dir.path(), "2026-11-01T10:30:05Z", None).unwrap();
-        assert!(report.contains("pdf: skipped") && report.contains("WebView2"), "{report}");
+        let reason = if cfg!(target_os = "macos") { "not in the Mac version yet" } else { "WebView2" };
+        assert!(report.contains("pdf: skipped") && report.contains(reason), "{report}");
         let folder = dir.path().join("2026-11-01 10-30-05");
         assert!(folder.join("html/How to submit an assignment.html").is_file());
         assert!(!folder.join("pdf").exists());

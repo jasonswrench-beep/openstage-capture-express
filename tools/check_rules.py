@@ -8,9 +8,12 @@ openstage-author repository), with Express's extra rules added. It fails if:
   * a dependency looks like FFmpeg (FFmpeg is never bundled);
   * a dependency is a network client, a telemetry or crash-report crate, an OCR engine that downloads
     data, or libuiohook (Express makes no network connection of its own, spec rule P1, except one: Check
-    for updates, which the person chooses, made with Windows' own WinHTTP and no network crate);
-  * anything but crates/openstage-express-windows/src/updates.rs uses WinHTTP, or that file asks any
-    host but GitHub's (the one network request stays the one, in one place);
+    for updates, which the person chooses, made with the system's own HTTPS code, WinHTTP on Windows and
+    NSURLSession on a Mac, and no network crate);
+  * anything but crates/openstage-express-windows/src/updates.rs uses WinHTTP, anything but
+    crates/openstage-express-mac/src/updates.rs uses NSURLSession (or any other of the Mac's network
+    calls), or the update check asks any host but GitHub's (the one network request stays the one, in
+    one place for each system);
   * any build file or script asks for an FFmpeg build with --enable-gpl or --enable-nonfree
     (--enable-version3 is only flagged for review);
   * a source file is missing its Apache-2.0 license header;
@@ -132,23 +135,39 @@ def license_ok(expr):
     return parse_or()
 
 
-def cargo_packages():
-    """The packages Express is built from on this computer, read with `cargo tree` and never downloading anything.
+# The systems Express is built for: Windows, and Apple-silicon Macs.
+TARGETS = (("Windows", "x86_64-pc-windows-msvc"), ("Mac", "aarch64-apple-darwin"))
 
-    Express is a Windows program, so the list is the one for Windows: `cargo metadata` would also list (and fetch) the crates
-    that only other systems use, such as the ones the window library needs for Linux and the web. Each package is a dict with
-    its name, version and license; `source` is None for the project's own crates.
+
+def cargo_packages():
+    """The packages Express is built from, for Windows and for a Mac, read with `cargo tree` and never downloading anything.
+
+    The list is the one for the two systems Express ships for: `cargo metadata` would also list (and fetch) the crates that only
+    other systems use, such as the ones the window library needs for Linux and the web. Each package is a dict with its name,
+    version and license; `source` is None for the project's own crates. The crates must already be on this computer (a build, or
+    `cargo fetch --locked`, puts them there); if one system's are not, the check fails and says so.
     """
+    found = {}
+    for system, target in TARGETS:
+        if not tree_into(found, system, target):
+            return []
+    return sorted(found.values(), key=lambda p: (p["name"], p["version"]))
+
+
+def tree_into(found, system, target):
+    """Add the packages of one target to `found`. False, with the failure recorded, if cargo cannot list them offline."""
     out = subprocess.run(
-        ["cargo", "tree", "--offline", "--workspace", "-e", "normal,build,dev", "--prefix", "none", "--format", "{p}|{l}"],
+        ["cargo", "tree", "--offline", "--workspace", "--target", target, "-e", "normal,build,dev", "--prefix", "none",
+         "--format", "{p}|{l}"],
         capture_output=True, text=True, cwd=str(ROOT),
     )
     if out.returncode != 0:
-        record("FAIL", "read the dependency list", out.stderr.strip()[-400:])
-        return []
-    found = {}
+        record("FAIL", f"read the dependency list for {system}",
+               "run `cargo fetch --locked` first. " + out.stderr.strip()[-400:])
+        return False
     for line in out.stdout.splitlines():
-        text, bar, license_text = line.strip().partition("|")
+        # cargo marks a package it has listed before with " (*)" at the end of the line, which is after the licence.
+        text, bar, license_text = re.sub(r" \(\*\)$", "", line.strip()).partition("|")
         if not bar:
             continue
         text = re.sub(r" \(\*\)$", "", text.strip()).replace(" (proc-macro)", "")
@@ -163,7 +182,7 @@ def cargo_packages():
             "license": license_text.strip() or None,
             "source": None if is_own else "registry",
         }
-    return sorted(found.values(), key=lambda p: (p["name"], p["version"]))
+    return True
 
 
 def check_dependencies(packages):
@@ -193,19 +212,30 @@ def check_dependencies(packages):
         record("PASS", "no network, telemetry or LGPL hook crates")
 
 
-# The one file that may make a network request, and the hosts it may ask.
-UPDATE_CHECK_FILE = ROOT / "crates" / "openstage-express-windows" / "src" / "updates.rs"
-NETWORK_WORDS = ("WinHttp", "WinINet", "InternetOpen", "URLDownloadToFile", "TcpStream", "UdpSocket")
+# The one file on each system that may make a network request, and the words for the network calls each may use. A word is allowed
+# only in its own file; every other source file may use none of them.
+WINDOWS_UPDATE_CHECK = ROOT / "crates" / "openstage-express-windows" / "src" / "updates.rs"
+MAC_UPDATE_CHECK = ROOT / "crates" / "openstage-express-mac" / "src" / "updates.rs"
+UPDATE_CHECK_FILE = WINDOWS_UPDATE_CHECK
+NETWORK_WORDS_BY_FILE = {
+    WINDOWS_UPDATE_CHECK: ("WinHttp", "WinINet", "InternetOpen", "URLDownloadToFile"),
+    MAC_UPDATE_CHECK: ("NSURLSession", "NSURLConnection", "NSURLDownload", "CFHTTPMessage", "CFNetwork", "nw_connection",
+                       "NWConnection", "CFSocket", "CFStreamCreatePairWithSocket"),
+}
+# Words no file may use.
+NETWORK_WORDS_NOWHERE = ("TcpStream", "UdpSocket")
+NETWORK_WORDS = NETWORK_WORDS_NOWHERE + tuple(w for words in NETWORK_WORDS_BY_FILE.values() for w in words)
 
 
 def check_one_network_request():
-    """Only the update check makes a request, and only to GitHub (Check for updates, the security review of 2026-11-13)."""
+    """Only the update check makes a request, and only to GitHub (Check for updates, the security review of 2026-11-13). On Windows
+    it is WinHTTP in the Windows crate's updates.rs; on a Mac, NSURLSession in the Mac crate's updates.rs."""
+    own = {path.resolve(): words for path, words in NETWORK_WORDS_BY_FILE.items()}
     elsewhere = []
     for path in files(ROOT / "crates", (".rs",)):
-        if path.resolve() == UPDATE_CHECK_FILE.resolve():
-            continue
+        allowed = own.get(path.resolve(), ())
         text = path.read_text(encoding="utf-8")
-        found = [w for w in NETWORK_WORDS if w in text]
+        found = [w for w in NETWORK_WORDS if w in text and w not in allowed]
         if found:
             elsewhere.append(f"{path.relative_to(ROOT)} ({', '.join(found)})")
     hosts = []
@@ -367,7 +397,8 @@ def write_third_party(packages):
         "# Third-party components",
         "",
         "Generated by `tools/check_rules.py --write-third-party`. Do not edit by hand.",
-        "OpenStage Capture Express is Apache-2.0. These Rust crates are built into it, each under the license shown.",
+        "OpenStage Capture Express is Apache-2.0. These Rust crates are built into it, each under the license shown. The list covers",
+        "both versions, for Windows and for Apple-silicon Macs; a crate only one of them uses is in it too.",
         "",
         "| Crate | Version | License |",
         "|---|---|---|",

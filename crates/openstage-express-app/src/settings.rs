@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The person's settings (spec sections 7.3 and 8.9): a small JSON file in `%APPDATA%\OpenStage Capture Express\`, written
-//! atomically. A settings file that is missing, damaged or newer than this program is never a reason to fail: the program starts with
-//! the defaults and says so. Fields this program does not know are kept and written back, so a slightly newer Express does not lose
+//! The person's settings (spec sections 7.3 and 8.9): a small JSON file in `%APPDATA%\OpenStage Capture Express\` on Windows and in
+//! `~/Library/Application Support/OpenStage Capture Express/` on a Mac, written atomically. A settings file that is missing,
+//! damaged or newer than this program is never a reason to fail: the program starts with the defaults and says so. Fields this program does not know are kept and written back, so a slightly newer Express does not lose
 //! its settings when an older one saves.
 
 use std::path::{Path, PathBuf};
@@ -346,10 +346,23 @@ fn usable_folder(setting: Option<&str>) -> Option<PathBuf> {
 }
 
 /// Where the settings file is: `%APPDATA%\OpenStage Capture Express\settings.json`.
+#[cfg(not(target_os = "macos"))]
 pub fn default_path() -> Option<PathBuf> {
     std::env::var_os("APPDATA")
         .filter(|v| !v.is_empty())
         .map(|appdata| PathBuf::from(appdata).join("OpenStage Capture Express").join("settings.json"))
+}
+
+/// Where the settings file is on a Mac: `~/Library/Application Support/OpenStage Capture Express/settings.json`.
+#[cfg(target_os = "macos")]
+pub fn default_path() -> Option<PathBuf> {
+    std::env::var_os("HOME").filter(|v| !v.is_empty()).map(|home| mac_settings_in(Path::new(&home)))
+}
+
+/// The Mac's settings file in a home folder.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn mac_settings_in(home: &Path) -> PathBuf {
+    home.join("Library").join("Application Support").join("OpenStage Capture Express").join("settings.json")
 }
 
 /// Read the settings. A missing file gives the defaults and no message. A file that cannot be read, is not JSON, or was written by a
@@ -414,6 +427,18 @@ pub fn save(path: &Path, settings: &AppSettings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A hotkey a person may choose, in this system's words (on a Mac, Option with a letter types a character, so it is not one).
+    const CHOSEN: &str = if cfg!(target_os = "macos") { "Shift+Cmd+K" } else { "Alt+Shift+K" };
+
+    #[test]
+    fn on_a_mac_the_settings_are_in_application_support() {
+        let path = mac_settings_in(Path::new("/Users/someone"));
+        assert_eq!(
+            path,
+            Path::new("/Users/someone/Library/Application Support/OpenStage Capture Express/settings.json"),
+        );
+    }
 
     #[test]
     fn the_defaults_are_the_specs() {
@@ -496,7 +521,10 @@ mod tests {
         assert_eq!(s.export_options, ExportChoices::default());
         std::fs::write(&path, br#"{"exportOptions": {"pdf": {"paper": "letter", "headerText": "Top"}}}"#).unwrap();
         let (s, _) = load(&path);
-        assert_eq!((s.export_options.pdf.paper, s.export_options.pdf.header_text.as_str()), (crate::export_options::Paper::Letter, "Top"));
+        assert_eq!(
+            (s.export_options.pdf.paper, s.export_options.pdf.header_text.as_str()),
+            (crate::export_options::Paper::Letter, "Top")
+        );
         save(&path, &s).unwrap();
         assert_eq!(load(&path).0.export_options, s.export_options);
     }
@@ -578,11 +606,11 @@ mod tests {
         assert_eq!(s.sounds, SoundSettings::default());
         assert!(Cue::ALL.iter().all(|c| !s.sounds.wants(*c)), "every sound is off to begin with");
         let mut changed = s.clone();
-        changed.hotkeys.try_set(openstage_express_core::hotkey::HotkeyAction::CaptureNow, "Alt+Shift+K").unwrap();
+        changed.hotkeys.try_set(openstage_express_core::hotkey::HotkeyAction::CaptureNow, CHOSEN).unwrap();
         changed.sounds = SoundSettings { start_and_stop: true, step: false, problem: true };
         save(&path, &changed).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
-        assert!(text.contains("\"captureNow\": \"Alt+Shift+K\""), "{text}");
+        assert!(text.contains(&format!("\"captureNow\": \"{CHOSEN}\"")), "{text}");
         assert!(text.contains("\"startAndStop\": true"), "{text}");
         let (back, note) = load(&path);
         assert_eq!(back, changed);
@@ -593,16 +621,15 @@ mod tests {
     fn a_bad_hotkey_in_the_file_does_not_cost_the_other_settings() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
-        std::fs::write(
-            &path,
-            br#"{"showCursor": false, "hotkeys": {"startOrFinish": "banana", "captureNow": "Alt+Shift+K"}, "sounds": {"step": true}}"#,
-        )
-        .unwrap();
+        let text = format!(
+            r#"{{"showCursor": false, "hotkeys": {{"startOrFinish": "banana", "captureNow": "{CHOSEN}"}}, "sounds": {{"step": true}}}}"#
+        );
+        std::fs::write(&path, text).unwrap();
         let (s, note) = load(&path);
         assert!(note.is_none(), "{note:?}");
         assert!(!s.show_cursor, "the other settings are kept");
         assert_eq!(s.hotkeys.start_or_finish, HotkeySet::default().start_or_finish, "the bad key is the usual one");
-        assert_eq!(s.hotkeys.capture_now.describe(), "Alt+Shift+K", "the good key is kept");
+        assert_eq!(s.hotkeys.capture_now.describe(), CHOSEN, "the good key is kept");
         assert!(s.sounds.step && !s.sounds.start_and_stop && !s.sounds.problem);
     }
 

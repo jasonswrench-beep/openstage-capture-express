@@ -126,11 +126,13 @@ pub fn scale_to_width(canvas: &Canvas, width: u32) -> Canvas {
     if width == 0 || canvas.width == 0 || canvas.height == 0 || width == canvas.width {
         return canvas.clone();
     }
-    let height_for = |w: u32| ((canvas.height as u64 * w as u64 + canvas.width as u64 / 2) / canvas.width as u64).max(1);
+    let height_for =
+        |w: u32| ((canvas.height as u64 * w as u64 + canvas.width as u64 / 2) / canvas.width as u64).max(1);
     let mut width = width.min(canvas.width.saturating_mul(MAX_UPSCALE));
     if width as u64 * height_for(width) > MAX_PICTURE_PIXELS {
         // The widest that fits, from w * w * height / width <= budget, then down a pixel at a time for the rounding.
-        width = ((MAX_PICTURE_PIXELS as f64 * canvas.width as f64 / canvas.height as f64).sqrt() as u32).clamp(1, width);
+        width =
+            ((MAX_PICTURE_PIXELS as f64 * canvas.width as f64 / canvas.height as f64).sqrt() as u32).clamp(1, width);
         while width > 1 && width as u64 * height_for(width) > MAX_PICTURE_PIXELS {
             width -= 1;
         }

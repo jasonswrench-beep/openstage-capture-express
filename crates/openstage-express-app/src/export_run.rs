@@ -15,12 +15,12 @@ use openstage_express_export::html::export_html;
 use openstage_express_export::images::{export_images, export_images_as, ImageFormat, DEFAULT_JPEG_QUALITY};
 use openstage_express_export::json::export_json;
 use openstage_express_export::markdown::export_markdown;
+use openstage_express_export::openexplainer::export_openexplainer;
 use openstage_express_export::pdf::{export_pdf, PdfOptions, PdfRenderer};
 use openstage_express_export::picture::PictureSource;
 use openstage_express_export::plan::{
     plan as make_plan, DocumentPictures, ExportOptions, Plan, Preview, DEFAULT_IMAGE_WIDTH,
 };
-use openstage_express_export::openexplainer::export_openexplainer;
 use openstage_express_export::pptx::{export_author, export_pptx, PptxOptions};
 use openstage_express_export::share::{make_copy, CopyOptions};
 use openstage_express_export::{Export, OutFile};
@@ -92,8 +92,12 @@ impl Format {
             Format::Pdf => k("a tagged document with contents and bookmarks, made by Microsoft Edge's engine"),
             Format::Word => k("an editable document with headings, a contents list and the pictures"),
             Format::PowerPoint => k("one slide for each step, with the text in the notes"),
-            Format::OpenExplainer => k("the steps and pictures as a book to bring into OpenExplainer (its Import an export)"),
-            Format::Author => k("a PowerPoint file to bring into OpenStage Author (its PowerPoint slides), with the text in the notes"),
+            Format::OpenExplainer => {
+                k("the steps and pictures as a book to bring into OpenExplainer (its Import an export)")
+            }
+            Format::Author => k(
+                "a PowerPoint file to bring into OpenStage Author (its PowerPoint slides), with the text in the notes",
+            ),
         }
     }
 
@@ -251,12 +255,11 @@ impl Report {
     /// One sentence for the status line.
     pub fn sentence(&self) -> String {
         let made = self.made.len();
-        let mut words =
-            if made == 1 {
-                format!("Exported 1 format to {}.", self.folder.display())
-            } else {
-                format!("Exported {made} formats to {}.", self.folder.display())
-            };
+        let mut words = if made == 1 {
+            format!("Exported 1 format to {}.", self.folder.display())
+        } else {
+            format!("Exported {made} formats to {}.", self.folder.display())
+        };
         if let Some(preview) = &self.preview {
             if preview.is_cut() {
                 let first = if preview.shown == 1 {
@@ -298,8 +301,13 @@ pub fn preview_run_folder_name(now_iso: &str, shown: usize) -> String {
 }
 
 /// Why a PDF was not made when this computer has no PDF engine.
+#[cfg(not(target_os = "macos"))]
 pub const NO_PDF_ENGINE: &str =
     "this computer has no Microsoft Edge WebView2 Runtime (it comes with Windows 11), so no PDF can be made.";
+
+/// Why a PDF was not made on a Mac: there is no PDF engine in the Mac version yet. Nothing of a PDF is written, not even its folder.
+#[cfg(target_os = "macos")]
+pub const NO_PDF_ENGINE: &str = "PDF export is not in the Mac version yet. Use Word export meanwhile.";
 
 /// Make the chosen exports of `plan` in `folder` (made if needed; nothing already there is replaced). `pdf` is the engine that
 /// makes PDF files, or `None` when this computer has none, in which case a chosen PDF is reported as skipped and the rest are made.
@@ -338,15 +346,9 @@ pub fn make_with(
             Format::Images => export_images(plan),
             Format::Jpg => export_images_as(plan, ImageFormat::Jpeg { quality: jpg_quality }),
             Format::Gif => export_gif(plan, &options.gif, text),
-            Format::Word => {
-                export_docx(plan, &options.docx).map_err(|e| format!("{}: {e}", format.name()))?
-            }
-            Format::PowerPoint => {
-                export_pptx(plan, &options.pptx).map_err(|e| format!("{}: {e}", format.name()))?
-            }
-            Format::OpenExplainer => {
-                export_openexplainer(plan).map_err(|e| format!("{}: {e}", format.name()))?
-            }
+            Format::Word => export_docx(plan, &options.docx).map_err(|e| format!("{}: {e}", format.name()))?,
+            Format::PowerPoint => export_pptx(plan, &options.pptx).map_err(|e| format!("{}: {e}", format.name()))?,
+            Format::OpenExplainer => export_openexplainer(plan).map_err(|e| format!("{}: {e}", format.name()))?,
             Format::Author => export_author(plan).map_err(|e| format!("{}: {e}", format.name()))?,
             Format::Pdf => match pdf {
                 Some(renderer) => {
@@ -380,7 +382,7 @@ pub struct Job {
     pub folder: PathBuf,
 }
 
-/// The engine that makes PDF files on this computer, or None if there is none.
+/// The engine that makes PDF files on this computer, or None if there is none (always None on a Mac, for now).
 #[cfg(windows)]
 pub fn system_pdf() -> Option<Box<dyn PdfRenderer + Send + Sync>> {
     use openstage_express_windows::pdf::WebView2Pdf;
@@ -575,10 +577,15 @@ mod tests {
         assert!(document.contains("<w:pgSz w:w=\"8391\" w:h=\"11906\"/>"), "A5 upright: {document}");
         let deck = std::fs::read_dir(dir.path().join("powerpoint")).unwrap().next().unwrap().unwrap().path();
         let parts = openstage_express_export::zip::read(&std::fs::read(deck).unwrap(), &Default::default()).unwrap();
-        let slide2 = String::from_utf8(parts.into_iter().find(|(n, _)| n == "ppt/slides/slide2.xml").unwrap().1).unwrap();
+        let slide2 =
+            String::from_utf8(parts.into_iter().find(|(n, _)| n == "ppt/slides/slide2.xml").unwrap().1).unwrap();
         assert!(slide2.contains("<a:t>Contents</a:t>"), "the agenda follows the cover: {slide2}");
-        let gif = std::fs::read(std::fs::read_dir(dir.path().join("gif")).unwrap().next().unwrap().unwrap().path()).unwrap();
-        assert!(gif.windows(6).any(|w| w[..3] == [0x21, 0xF9, 0x04] && [w[4], w[5]] == 800u16.to_le_bytes()), "8 seconds");
+        let gif =
+            std::fs::read(std::fs::read_dir(dir.path().join("gif")).unwrap().next().unwrap().unwrap().path()).unwrap();
+        assert!(
+            gif.windows(6).any(|w| w[..3] == [0x21, 0xF9, 0x04] && [w[4], w[5]] == 800u16.to_le_bytes()),
+            "8 seconds"
+        );
     }
 
     #[test]
@@ -589,17 +596,26 @@ mod tests {
             make(&the_plan(), &selection, &GifOptions::default(), DEFAULT_JPEG_QUALITY, &BlockText, None, dir.path())
                 .unwrap();
         assert_eq!(report.made, [(Format::OpenExplainer, 1), (Format::Author, 1)]);
-        assert_eq!(file_names(&dir.path().join("openexplainer")), ["How to submit an assignment (for OpenExplainer).zip"]);
+        assert_eq!(
+            file_names(&dir.path().join("openexplainer")),
+            ["How to submit an assignment (for OpenExplainer).zip"]
+        );
         assert_eq!(file_names(&dir.path().join("author")), ["How to submit an assignment (for OpenStage Author).pptx"]);
         assert_eq!(Format::OpenExplainer.folder(), "openexplainer");
         assert_eq!(Format::Author.folder(), "author");
         // Their words say who they are for.
-        assert!(Format::OpenExplainer.name().contains("OpenExplainer") && Format::Author.name().contains("OpenStage Author"));
+        assert!(
+            Format::OpenExplainer.name().contains("OpenExplainer")
+                && Format::Author.name().contains("OpenStage Author")
+        );
         // The deck for Author has no slide numbers and keeps the notes (what Author can use as narration).
-        let deck = std::fs::read(dir.path().join("author").join("How to submit an assignment (for OpenStage Author).pptx")).unwrap();
+        let deck =
+            std::fs::read(dir.path().join("author").join("How to submit an assignment (for OpenStage Author).pptx"))
+                .unwrap();
         let parts = openstage_express_export::zip::read(&deck, &Default::default()).unwrap();
         assert!(parts.iter().any(|(n, _)| n.starts_with("ppt/notesSlides/")), "speaker notes");
-        let slide = String::from_utf8(parts.iter().find(|(n, _)| n == "ppt/slides/slide2.xml").unwrap().1.clone()).unwrap();
+        let slide =
+            String::from_utf8(parts.iter().find(|(n, _)| n == "ppt/slides/slide2.xml").unwrap().1.clone()).unwrap();
         assert!(!slide.contains("type=\"sldNum\""), "no slide number");
     }
 
@@ -608,8 +624,8 @@ mod tests {
         plan(&d.document.guide, &d.pictures, &BlockText, &ExportOptions::default())
     }
 
-    /// The program itself (not a test that passes a renderer) draws the words on marks with Windows' text, in a copy as in an export.
-    #[cfg(windows)]
+    /// The program itself (not a test that passes a renderer) draws the words on marks with the system's text (Windows' or the Mac's), in a copy as in an export.
+    #[cfg(capture_os)]
     #[test]
     fn a_copy_made_by_the_program_has_the_words_on_its_marks_in_windows_text_not_in_blocks() {
         use openstage_express_core::render::render_marked;
@@ -633,17 +649,17 @@ mod tests {
         let in_copy = copy.guide.steps.iter().find(|s| s.title == step.title).unwrap();
         let (_, bytes) = copy.pictures.iter().find(|(n, _)| *n == in_copy.image.as_ref().unwrap().file).unwrap();
         let got = decode_png(bytes).unwrap();
-        let windows = render_marked(&original, step, &openstage_express_windows::WindowsText).canvas;
+        let windows = render_marked(&original, step, &crate::os::SystemText).canvas;
         let blocks = render_marked(&original, step, &BlockText).canvas;
         assert_eq!(got.bgra, windows.bgra, "the words are in Windows' text");
         assert_ne!(got.bgra, blocks.bgra, "and are not blocks");
     }
 
-    /// An export made by the program (on its thread) draws the words on marks with Windows' text, like a copy does.
-    #[cfg(windows)]
+    /// An export made by the program (on its thread) draws the words on marks with the system's text (Windows' or the Mac's), like a copy does.
+    #[cfg(capture_os)]
     #[test]
     fn an_export_made_by_the_program_has_the_words_on_its_marks_in_windows_text_not_in_blocks() {
-        use openstage_express_windows::WindowsText;
+        use crate::os::SystemText as WindowsText;
         let d = demo();
         let guide = d.document.guide.clone();
         let dir = tempfile::tempdir().unwrap();
@@ -694,7 +710,10 @@ mod tests {
                 .unwrap();
         assert_eq!(report.skipped.len(), 1);
         assert_eq!(report.skipped[0].0, Format::Pdf);
-        assert!(report.skipped[0].1.contains("WebView2"));
+        assert_eq!(report.skipped[0].1, NO_PDF_ENGINE);
+        let reason = if cfg!(target_os = "macos") { "not in the Mac version yet" } else { "WebView2" };
+        assert!(report.skipped[0].1.contains(reason));
+        assert!(!dir.path().join("pdf").exists(), "no half-made PDF folder is left behind");
         assert!(dir.path().join("html").is_dir() && dir.path().join("json").is_dir());
         let said = report.sentence();
         assert!(said.starts_with("Exported 2 formats to "), "{said}");
@@ -715,7 +734,11 @@ mod tests {
         )
         .unwrap();
         assert_eq!(report.made.len(), Format::ALL.len());
-        assert_eq!(Format::ALL.len(), 11, "nine formats of the guide, the book for OpenExplainer and the slides for Author");
+        assert_eq!(
+            Format::ALL.len(),
+            11,
+            "nine formats of the guide, the book for OpenExplainer and the slides for Author"
+        );
         for format in Format::ALL {
             assert!(dir.path().join(format.folder()).is_dir(), "{}", format.folder());
         }

@@ -8,6 +8,29 @@ Asked 15 November 2026, for the Capture Express development list of that day (it
 the capture crates at tag `capture-v0.1.0`, which Express now uses (its three pins moved from OpenStage Author's commit 4c8d23f, with no
 change to any code).
 
+## 0. The Mac version (asked 6 December 2026, core at `capture-v0.2.0`)
+
+Express now builds for Apple-silicon Macs (`crates/openstage-express-mac`), using the core's Mac capture (`system_platform()`,
+`MacText`, `role_name`, `system_facts()`). Nothing below is built in Express in the core's place, except where a stand-in is named, and
+each stand-in goes as soon as the core offers the real thing.
+
+- **Leave out a whole application, not only its windows.** The core's ScreenCaptureKit filter leaves out the windows that exist when
+  capturing starts (`initWithDisplay_excludingWindows`). A window Express opens later (a dialog, the capture bar after it is rebuilt) would
+  be in the pictures. Express sets `NSWindowSharingNone` on its own windows as a second guard, which macOS 15 is reported no longer to honour
+  for ScreenCaptureKit. Asked: a filter that leaves out every window of a chosen application
+  (`initWithDisplay_excludingApplications_exceptingWindows`), or one that is updated as windows open.
+- **Permission words that name the program.** `MacText`'s words for Screen Recording, Accessibility and Input Monitoring cannot say which
+  program to turn on in System Settings. Asked: the program's name as an argument, so the words read "turn on OpenStage Capture Express".
+- **Export what Express had to copy the shape of.** `control_type` (AX role to the UIA control-type number), `windows_key`, `main_scale` and
+  each window's frame are `pub(crate)` in the core. Express keeps its own small AX role table in `uia.rs` (a stand-in, mapping to the
+  numbers the core's `role_name` reads) and asks Core Graphics for scales and frames itself. Asked: make them public.
+- **A frame interval Express can set.** The capture stream runs at the core's fixed rate; Express takes one still per step and would ask
+  for a much slower stream to save power.
+- **Displays at different scales.** With a Retina display and an ordinary one side by side, Express turns points into pixels with each
+  display's own scale; the core gives one main scale. Asked: the scale of each display in `DisplayInfo`.
+- **A PDF engine for the Mac.** The PDF export uses WebView2, which is Windows only. The Mac version says so in words and offers Word
+  export. Asked, if other tools need it too: a PDF writer the core shares, or a decision to use WKWebView in each tool.
+
 ## 1. C1, the capture format: a guide made of still pictures (list item 2)
 
 The Shared Core Development List says C1 is to be the one format every capture tool writes or reads, with Capture Express named as one of
