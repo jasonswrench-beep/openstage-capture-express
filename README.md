@@ -11,7 +11,7 @@ small program with its own window.
 
 ## Where this stands (honest status)
 
-**Release 1.0.0** is the first release that is not an alpha: the version every OpenStage app's next signed release carries (Suite 1.0). Its program does what 0.1.0-alpha.5 did, plus one fix in the PowerPoint export (a step whose text holds the characters `@IMAGE@` no longer disturbs the slide's picture). What is in it, what was checked and what was not is in `docs/release-notes/1.0.0.md`. The sections below are the history of how it was built, and still true where they are not dated.
+**Release 1.1.0** is the current release, for Windows and, new in 1.1.0, Apple silicon Macs (macOS 13 or later). What is in it, what was checked and what was not is in `docs/release-notes/1.1.0.md`. **Release 1.0.0** is the first release that is not an alpha: the version every OpenStage app's next signed release carries (Suite 1.0). Its program does what 0.1.0-alpha.5 did, plus one fix in the PowerPoint export (a step whose text holds the characters `@IMAGE@` no longer disturbs the slide's picture). What is in it, what was checked and what was not is in `docs/release-notes/1.0.0.md`. The sections below are the history of how it was built, and still true where they are not dated.
 
 **Milestones M0 to M6 are built (M6 in its first cut: the whole display only, no window or area picker yet): the guide model,
 editing, undo, saving, smart titles, the step builder, drawing of marks, the focused view, exports to a web page, Markdown, JSON,
