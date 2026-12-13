@@ -57,7 +57,8 @@ contains Inno Setup's setup program, so `NOTICE` acknowledges it.
 * Needs Windows 10 version 2004 or later (build 19041), 64-bit. It is also allowed on Windows 11 for Arm, where x64 programs run in
   emulation; that has not been tried.
 * Puts the program, `LICENSE`, `NOTICE`, `THIRD-PARTY.md`, `START-HERE.txt` and `OpenCapture_Express.ico` in the install folder.
-* Makes a Start menu shortcut, and a desktop shortcut only if the person ticks it. Both use the product icon.
+* Makes a Start menu shortcut and a desktop shortcut. The desktop one is ticked unless the person unticked it at an earlier install,
+  so a quiet install (OpenStage Hub's) makes it too, as the suite's other installers do. Both use the product icon.
 * Writes one registry entry: the program's entry in Windows' list of installed programs (the person's own `HKCU` side), which shows
   the product icon. No file types, no context menu, no startup entry, no network.
 * Offers to open the program when it finishes.
@@ -70,7 +71,7 @@ and settings are never deleted, and the program says so when it finishes. A newe
 as a second program.
 
 For a quiet install by a person who manages computers: `setup.exe /VERYSILENT /CURRENTUSER /NORESTART` (add `/DIR="C:\Some folder"`
-to choose the folder, `/TASKS="desktopicon"` for the desktop shortcut, and `/LOG="C:\file.txt"` for a log).
+to choose the folder, `/TASKS=""` to leave out the desktop shortcut, and `/LOG="C:\file.txt"` for a log).
 
 ## Signing
 

@@ -76,7 +76,9 @@ WelcomeLabel2=This will install [name/ver] on your computer.%n%nIt turns what yo
 english.UninstallKept=Your guides, exports and settings were not deleted. They are in your Documents folder (in OpenStage Express) and in the AppData folder (in OpenStage Capture Express).
 
 [Tasks]
-Name: "desktopicon"; Description: "Put a shortcut on the &desktop"; GroupDescription: "Shortcuts:"; Flags: unchecked
+; Ticked unless the person unticked it at an earlier install (Inno Setup remembers the choice), so a quiet install, such as
+; OpenStage Hub's, makes the desktop shortcut too, as the suite's other installers do (Jason, 2026-12-12).
+Name: "desktopicon"; Description: "Put a shortcut on the &desktop"; GroupDescription: "Shortcuts:"
 
 [Files]
 Source: "{#StageDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion

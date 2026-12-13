@@ -86,7 +86,7 @@ What this is
   and PowerPoint. It has no account and makes no network connection.
 
 To start
-  Open OpenStage Capture Express from the Start menu (or the desktop shortcut, if you chose one).
+  Open OpenStage Capture Express from the Start menu (or the desktop shortcut, if you kept it).
 
 If Windows warns you
 $warning
